@@ -74,3 +74,7 @@ en usage réel.
 
 Widgets d'écran d'accueil, rappels programmés, statistiques d'usage,
 thèmes visuels multiples, partage de routines entre utilisateurs.
+
+## Licence
+
+Apache License 2.0 — voir [LICENSE](LICENSE).
