@@ -1,0 +1,108 @@
+import 'package:sqflite/sqflite.dart';
+
+import '../models/routine.dart';
+import '../models/routine_run.dart';
+import '../models/routine_step.dart';
+import 'database_helper.dart';
+
+class RoutineRepository {
+  RoutineRepository({DatabaseHelper? helper})
+      : _helper = helper ?? DatabaseHelper.instance;
+
+  final DatabaseHelper _helper;
+
+  Future<List<Routine>> getAllRoutines() async {
+    final db = await _helper.database;
+    final routineMaps = await db.query('routines', orderBy: 'id ASC');
+
+    final routines = <Routine>[];
+    for (final routineMap in routineMaps) {
+      final steps = await _stepsForRoutine(db, routineMap['id'] as int);
+      routines.add(Routine.fromMap(routineMap, steps: steps));
+    }
+    return routines;
+  }
+
+  Future<Routine?> getRoutine(int id) async {
+    final db = await _helper.database;
+    final maps = await db.query('routines', where: 'id = ?', whereArgs: [id]);
+    if (maps.isEmpty) return null;
+    final steps = await _stepsForRoutine(db, id);
+    return Routine.fromMap(maps.first, steps: steps);
+  }
+
+  Future<int> countRoutines() async {
+    final db = await _helper.database;
+    final result = await db.rawQuery('SELECT COUNT(*) AS c FROM routines');
+    return Sqflite.firstIntValue(result) ?? 0;
+  }
+
+  Future<List<RoutineStep>> _stepsForRoutine(Database db, int routineId) async {
+    final stepMaps = await db.query(
+      'routine_steps',
+      where: 'routine_id = ?',
+      whereArgs: [routineId],
+      orderBy: 'order_index ASC',
+    );
+    return stepMaps.map(RoutineStep.fromMap).toList();
+  }
+
+  /// Insère une routine avec ses étapes (transaction unique).
+  Future<int> createRoutine(Routine routine) async {
+    final db = await _helper.database;
+    return db.transaction((txn) async {
+      final routineId = await txn.insert('routines', routine.toMap()..remove('id'));
+      for (final step in routine.steps) {
+        await txn.insert(
+          'routine_steps',
+          step.copyWith(routineId: routineId).toMap()..remove('id'),
+        );
+      }
+      return routineId;
+    });
+  }
+
+  /// Remplace le nom et l'intégralité des étapes d'une routine existante.
+  Future<void> updateRoutine(Routine routine) async {
+    final db = await _helper.database;
+    final routineId = routine.id;
+    if (routineId == null) {
+      throw ArgumentError('updateRoutine requiert une routine avec id');
+    }
+    await db.transaction((txn) async {
+      await txn.update(
+        'routines',
+        routine.toMap()..remove('id'),
+        where: 'id = ?',
+        whereArgs: [routineId],
+      );
+      await txn.delete('routine_steps', where: 'routine_id = ?', whereArgs: [routineId]);
+      for (final step in routine.steps) {
+        await txn.insert(
+          'routine_steps',
+          step.copyWith(routineId: routineId).toMap()..remove('id'),
+        );
+      }
+    });
+  }
+
+  Future<void> deleteRoutine(int routineId) async {
+    final db = await _helper.database;
+    await db.delete('routines', where: 'id = ?', whereArgs: [routineId]);
+  }
+
+  Future<int> insertRun(RoutineRun run) async {
+    final db = await _helper.database;
+    return db.insert('routine_runs', run.toMap()..remove('id'));
+  }
+
+  Future<List<RoutineRun>> getHistory({int limit = 100}) async {
+    final db = await _helper.database;
+    final maps = await db.query(
+      'routine_runs',
+      orderBy: 'ended_at DESC',
+      limit: limit,
+    );
+    return maps.map(RoutineRun.fromMap).toList();
+  }
+}

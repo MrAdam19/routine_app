@@ -1,0 +1,41 @@
+name: routine_app
+description: >
+  Application de routines guidées, une étape à la fois — pensée pour les
+  personnes TDAH et/ou autistes qui ont du mal avec l'initiative ou la
+  surcharge de choix.
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+  flutter: '>=3.19.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Stockage local uniquement (aucune donnée envoyée à un serveur).
+  sqflite: ^2.3.0
+  path: ^1.9.0
+
+  # Petites préférences clé-valeur : drapeau "déjà seedé", drapeau "débloqué",
+  # état de la routine en pause (reprise exacte après interruption).
+  shared_preferences: ^2.2.0
+
+  # Achat intégré unique (déblocage à 5$, pas d'abonnement).
+  in_app_purchase: ^3.2.0
+
+  cupertino_icons: ^1.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+  # Base sqflite en mémoire pour les tests du repository, sans dépendre
+  # d'un appareil/émulateur Android (le plugin sqflite normal n'a pas
+  # d'implémentation qui tourne dans `flutter test`).
+  sqflite_common_ffi: ^2.3.0
+
+flutter:
+  uses-material-design: true
