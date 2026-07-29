@@ -1,0 +1,77 @@
+# Brouillon de fiche Google Play — Mes routines
+
+Ce fichier n'est pas une politique ni du code : c'est un brouillon à
+copier-coller dans la Play Console une fois le compte développeur créé.
+À ajuster librement.
+
+## Titre (30 caractères max)
+
+Mes routines
+
+## Description courte (80 caractères max)
+
+Des routines guidées, une étape à la fois. Sans jugement, à votre rythme.
+
+## Description complète (4000 caractères max)
+
+Mes routines aide à traverser une routine du quotidien une étape à la
+fois — pensée pour les personnes qui ont du mal avec l'initiative, la
+surcharge de choix, ou structurer leur journée (TDAH, autisme, ou
+simplement une journée difficile).
+
+Comment ça marche :
+- Une seule étape est affichée à l'écran à la fois — pas de liste
+  entière qui peut décourager avant même de commencer.
+- Vous avancez à votre rythme : c'est toujours vous qui appuyez sur
+  "Étape suivante", jamais un minuteur qui vous bouscule.
+- Une pause ou une interruption n'est jamais présentée comme un échec :
+  aucune notion de "série brisée", aucune couleur d'alerte.
+- Reprenez exactement où vous vous étiez arrêté, même après avoir fermé
+  l'application.
+- 3 routines de démonstration sont prêtes à l'emploi dès le premier
+  lancement — aucune configuration requise.
+
+Confidentialité par conception :
+- Aucun compte à créer.
+- Aucune donnée envoyée à un serveur : tout reste sur votre appareil.
+- Aucune publicité.
+
+Gratuit avec 3 routines. Un achat unique (pas d'abonnement) débloque un
+nombre illimité de routines et la personnalisation des icônes d'étape.
+
+Mes routines est un outil d'assistance neutre — pas une promesse de
+"réparer" votre organisation ou de vous "guérir". C'est simplement un
+appui pour rendre une étape à la fois plus facile à commencer.
+
+## Catégorie
+
+Productivité (ou Style de vie, selon disponibilité)
+
+## Classification de contenu
+
+Aucun contenu sensible (violence, contenu adulte, etc.) — questionnaire
+IARC à remplir dans la Play Console, réponses attendues : "non" partout,
+donnant une classification "Tout public".
+
+## Captures d'écran (à préparer)
+
+Minimum 2, recommandé 4-8, format téléphone :
+1. Écran d'accueil avec les 3 routines de démo.
+2. Écran de lecture d'une routine (une étape, gros bouton "Étape
+   suivante").
+3. La bannière "En pause" avec bouton "Reprendre".
+4. L'écran d'historique (statuts neutres, sans couleur de jugement).
+
+## Icône et graphique de présentation
+
+Pas encore préparés — à faire séparément (icône adaptative Android,
+1024x500 pour le graphique de présentation du Play Store).
+
+## Politique de confidentialité (obligatoire, à cause de l'achat intégré)
+
+Contenu prêt dans `PRIVACY_POLICY.md` à la racine du dépôt — **mais il
+faut l'héberger sur une URL publique** avant de pouvoir la coller dans
+la Play Console (le dépôt GitHub est privé, donc ce fichier n'est pas
+accessible publiquement en l'état). Options simples : GitHub Pages sur
+un dépôt public séparé, un Gist public, ou une page sur un site déjà
+possédé.
