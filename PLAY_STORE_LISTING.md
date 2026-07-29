@@ -69,9 +69,10 @@ Pas encore préparés — à faire séparément (icône adaptative Android,
 
 ## Politique de confidentialité (obligatoire, à cause de l'achat intégré)
 
-Contenu prêt dans `PRIVACY_POLICY.md` à la racine du dépôt — **mais il
-faut l'héberger sur une URL publique** avant de pouvoir la coller dans
-la Play Console (le dépôt GitHub est privé, donc ce fichier n'est pas
-accessible publiquement en l'état). Options simples : GitHub Pages sur
-un dépôt public séparé, un Gist public, ou une page sur un site déjà
-possédé.
+Hébergée publiquement (Gist, contenu identique à `PRIVACY_POLICY.md`) :
+<https://gist.github.com/MrAdam19/dbea706749b159c0837ea29c0583f488>
+
+C'est cette URL à coller dans le champ "Politique de confidentialité"
+de la Play Console. Si le contenu de `PRIVACY_POLICY.md` change, mettre
+le Gist à jour manuellement (`gh gist edit` ou via l'interface web) —
+les deux ne sont pas synchronisés automatiquement.

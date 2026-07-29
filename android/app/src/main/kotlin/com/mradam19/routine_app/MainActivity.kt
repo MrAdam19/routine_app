@@ -1,4 +1,4 @@
-package com.example.routine_app
+package com.mradam19.routine_app
 
 import io.flutter.embedding.android.FlutterActivity
 
