@@ -53,14 +53,20 @@ Aucun contenu sensible (violence, contenu adulte, etc.) — questionnaire
 IARC à remplir dans la Play Console, réponses attendues : "non" partout,
 donnant une classification "Tout public".
 
-## Captures d'écran (à préparer)
+## Captures d'écran
 
-Minimum 2, recommandé 4-8, format téléphone :
-1. Écran d'accueil avec les 3 routines de démo.
-2. Écran de lecture d'une routine (une étape, gros bouton "Étape
-   suivante").
-3. La bannière "En pause" avec bouton "Reprendre".
-4. L'écran d'historique (statuts neutres, sans couleur de jugement).
+Faites, dans `screenshots/` (1080x1920, format standard Play Store) :
+1. `home_screen.png` — écran d'accueil avec les 3 routines de démo.
+2. `player_screen.png` — lecture d'une routine, étape 2/4 avec minuteur.
+3. `paused_banner.png` — bannière "En pause" avec bouton "Reprendre".
+4. `history_screen.png` — historique (statuts neutres, sans couleur de
+   jugement).
+
+Générées via `tool/screenshots/generate_screenshots.dart` (rendu réel des
+écrans à travers le harnais de test Flutter, faute d'appareil/émulateur
+disponible ici) : `flutter test tool/screenshots/generate_screenshots.dart`.
+Le minimum Play Store est 2 captures ; 4-8 est recommandé — celles-ci
+suffisent pour une première soumission.
 
 ## Icône et graphique de présentation
 
