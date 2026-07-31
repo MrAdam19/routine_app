@@ -37,5 +37,17 @@ dev_dependencies:
   # d'implémentation qui tourne dans `flutter test`).
   sqflite_common_ffi: ^2.3.0
 
+  # Génère les icônes Android (legacy + adaptative) depuis assets/icon/ —
+  # voir tool/icon/generate_icon.dart pour la source de ces images et
+  # `dart run flutter_launcher_icons` pour regénérer après un changement.
+  flutter_launcher_icons: ^0.14.1
+
 flutter:
   uses-material-design: true
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/icon.png"
+  adaptive_icon_background: "assets/icon/icon_background.png"
+  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
