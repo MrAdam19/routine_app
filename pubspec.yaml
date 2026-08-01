@@ -18,12 +18,9 @@ dependencies:
   sqflite: ^2.3.0
   path: ^1.9.0
 
-  # Petites préférences clé-valeur : drapeau "déjà seedé", drapeau "débloqué",
+  # Petites préférences clé-valeur : drapeau "déjà seedé",
   # état de la routine en pause (reprise exacte après interruption).
   shared_preferences: ^2.2.0
-
-  # Achat intégré unique (déblocage à 5$, pas d'abonnement).
-  in_app_purchase: ^3.2.0
 
   cupertino_icons: ^1.0.6
 

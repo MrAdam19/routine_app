@@ -45,31 +45,6 @@ Il reste à valider `flutter build apk` (nécessite un SDK Android + JDK,
 absents de cet environnement) et un test réel sur appareil physique — rien
 ne remplace ça avant publication.
 
-## Achat intégré (déblocage à 5$)
-
-`lib/services/purchase_service.dart` référence un produit non-consommable
-`unlock_full_version`. Pour le tester réellement, il faut :
-
-1. Créer un compte développeur Google Play (25$, paiement unique).
-2. Créer une fiche d'application et y déclarer un produit intégré
-   non-consommable avec l'ID exact `unlock_full_version`.
-3. Configurer des [testeurs de licence](https://support.google.com/googleplay/android-developer/answer/6062777)
-   pour pouvoir acheter sans être facturé pendant les tests.
-
-Sans cette configuration côté Play Console, `PurchaseService.init()`
-trouvera `storeAvailable == true` mais `product == null` : le paywall
-s'affiche mais le bouton d'achat reste désactivé — c'est le comportement
-attendu en local, pas un bug.
-
-## Limite acceptée : pas de validation serveur du reçu d'achat
-
-Le déblocage repose sur un flag local (`SharedPreferences`) mis à jour par
-le stream `purchaseStream` d'`in_app_purchase`. Un utilisateur qui modifie
-le stockage de l'app pourrait se débloquer sans payer. Le coût de
-développement d'une validation serveur n'est pas justifié pour un produit
-à 5$ à ce stade — à revisiter si la fraude s'avère réellement un problème
-en usage réel.
-
 ## Reporté à une v2 (volontairement absent du MVP)
 
 Widgets d'écran d'accueil, rappels programmés, statistiques d'usage,

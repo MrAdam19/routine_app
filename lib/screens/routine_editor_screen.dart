@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../data/routine_repository.dart';
 import '../models/routine.dart';
 import '../models/routine_step.dart';
-import '../services/purchase_service.dart';
 import '../theme/routine_icons.dart';
 
 /// Valeur de retour spéciale du dialogue de durée : "pas de limite".
@@ -13,12 +12,10 @@ class RoutineEditorScreen extends StatefulWidget {
   const RoutineEditorScreen({
     super.key,
     required this.repository,
-    required this.purchaseService,
     this.existingRoutine,
   });
 
   final RoutineRepository repository;
-  final PurchaseService purchaseService;
   final Routine? existingRoutine;
 
   @override
@@ -91,14 +88,6 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
   }
 
   Future<void> _pickIcon(_EditableStep step) async {
-    if (!widget.purchaseService.isUnlocked) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('La personnalisation des icônes fait partie du déblocage complet.'),
-        ),
-      );
-      return;
-    }
     final chosen = await showModalBottomSheet<IconData>(
       context: context,
       showDragHandle: true,

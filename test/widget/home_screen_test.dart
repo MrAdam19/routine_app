@@ -7,7 +7,6 @@ import 'package:routine_app/models/routine.dart';
 import 'package:routine_app/models/routine_step.dart';
 import 'package:routine_app/screens/home_screen.dart';
 import 'package:routine_app/screens/routine_editor_screen.dart';
-import 'package:routine_app/services/purchase_service.dart';
 
 import 'test_helpers.dart';
 
@@ -21,20 +20,9 @@ void main() {
     resetMockSharedPreferences();
   });
 
-  Future<void> pumpHome(
-    WidgetTester tester, {
-    PurchaseService? purchaseService,
-  }) async {
-    // Le paywall (bottom sheet) déborde sur la petite surface de test par
-    // défaut (800x600) : on simule un écran de téléphone plus haut.
-    tester.view.physicalSize = const Size(400, 1400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
+  Future<void> pumpHome(WidgetTester tester) async {
     await tester.pumpWidget(wrapForTest(HomeScreen(
       repository: repository,
-      purchaseService: purchaseService ?? PurchaseService.forTesting(),
       activeRunStore: ActiveRunStore(),
     )));
     await settleAfterDb(tester);
@@ -58,10 +46,9 @@ void main() {
     expect(find.text('Aucune routine pour le moment.'), findsOneWidget);
   });
 
-  testWidgets(
-      'le bouton + ouvre le paywall une fois la limite gratuite atteinte, verrouillé',
+  testWidgets('le bouton + ouvre directement l\'éditeur, sans limite de routines',
       (tester) async {
-    for (var i = 0; i < kFreeRoutineLimit; i++) {
+    for (var i = 0; i < 5; i++) {
       await real(tester, () => repository.createRoutine(Routine(name: 'Routine $i')));
     }
 
@@ -69,25 +56,7 @@ void main() {
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
 
-    expect(find.text('Débloquer routines illimitées'), findsOneWidget);
-    expect(find.byType(RoutineEditorScreen), findsNothing);
-  });
-
-  testWidgets('le bouton + ouvre directement l\'éditeur une fois débloqué',
-      (tester) async {
-    for (var i = 0; i < kFreeRoutineLimit; i++) {
-      await real(tester, () => repository.createRoutine(Routine(name: 'Routine $i')));
-    }
-
-    await pumpHome(
-      tester,
-      purchaseService: PurchaseService.forTesting(isUnlocked: true),
-    );
-    await tester.tap(find.byType(FloatingActionButton));
-    await tester.pumpAndSettle();
-
     expect(find.byType(RoutineEditorScreen), findsOneWidget);
-    expect(find.text('Débloquer routines illimitées'), findsNothing);
   });
 
   testWidgets('affiche la bannière de reprise quand une routine est en pause',

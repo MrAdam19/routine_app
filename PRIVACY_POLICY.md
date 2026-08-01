@@ -1,6 +1,6 @@
 # Politique de confidentialité — Mes routines
 
-_Dernière mise à jour : 29 juillet 2026_
+_Dernière mise à jour : 1 août 2026_
 
 ## Aucune donnée personnelle collectée
 
@@ -15,18 +15,6 @@ leurs étapes, et l'historique de vos passages — sont stockées
 effacez ses données, ces informations sont supprimées définitivement et
 ne peuvent pas être récupérées, y compris par nous — nous n'y avons
 jamais eu accès.
-
-## Achat intégré
-
-L'application propose un déblocage unique payant (achat non-consommable,
-pas d'abonnement) via Google Play Facturation. Cette transaction est
-traitée entièrement par Google : nous ne recevons ni ne stockons aucune
-information de paiement (numéro de carte, identité, etc.). Se référer à
-la [politique de confidentialité de Google Play](https://policies.google.com/privacy)
-pour savoir comment Google traite ces données.
-
-L'application conserve uniquement, sur votre appareil, un indicateur
-local indiquant si le déblocage a été effectué.
 
 ## Autorisations
 

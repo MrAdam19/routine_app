@@ -30,7 +30,6 @@ import 'package:routine_app/models/routine_run.dart';
 import 'package:routine_app/screens/history_screen.dart';
 import 'package:routine_app/screens/home_screen.dart';
 import 'package:routine_app/screens/routine_player_screen.dart';
-import 'package:routine_app/services/purchase_service.dart';
 import 'package:routine_app/theme/app_theme.dart';
 
 // AppTheme.theme.elevatedButtonTheme fixe un TextStyle sans fontFamily
@@ -131,13 +130,11 @@ void main() {
     await tester.runAsync(() => seedDemoRoutinesIfNeeded(repository));
     final routines = (await tester.runAsync(() => repository.getAllRoutines()))!;
 
-    // 1. Accueil avec les 3 routines de démo, verrouillé (état par défaut).
+    // 1. Accueil avec les 3 routines de démo.
     await _pumpScreen(
       tester,
       HomeScreen(
         repository: repository,
-        // ignore: invalid_use_of_visible_for_testing_member
-        purchaseService: PurchaseService.forTesting(),
         activeRunStore: ActiveRunStore(),
       ),
     );
@@ -174,8 +171,6 @@ void main() {
       tester,
       HomeScreen(
         repository: repository,
-        // ignore: invalid_use_of_visible_for_testing_member
-        purchaseService: PurchaseService.forTesting(),
         activeRunStore: pausedStore,
       ),
     );

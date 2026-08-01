@@ -36,8 +36,7 @@ Confidentialité par conception :
 - Aucune donnée envoyée à un serveur : tout reste sur votre appareil.
 - Aucune publicité.
 
-Gratuit avec 3 routines. Un achat unique (pas d'abonnement) débloque un
-nombre illimité de routines et la personnalisation des icônes d'étape.
+Entièrement gratuite, sans limite de routines ni fonctionnalité payante.
 
 Mes routines est un outil d'assistance neutre — pas une promesse de
 "réparer" votre organisation ou de vous "guérir". C'est simplement un
@@ -73,7 +72,7 @@ suffisent pour une première soumission.
 Pas encore préparés — à faire séparément (icône adaptative Android,
 1024x500 pour le graphique de présentation du Play Store).
 
-## Politique de confidentialité (obligatoire, à cause de l'achat intégré)
+## Politique de confidentialité (obligatoire pour toute app Play Store)
 
 Hébergée publiquement (Gist, contenu identique à `PRIVACY_POLICY.md`) :
 <https://gist.github.com/MrAdam19/dbea706749b159c0837ea29c0583f488>

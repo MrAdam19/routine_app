@@ -5,7 +5,6 @@ import 'package:routine_app/data/routine_repository.dart';
 import 'package:routine_app/models/routine.dart';
 import 'package:routine_app/models/routine_step.dart';
 import 'package:routine_app/screens/routine_editor_screen.dart';
-import 'package:routine_app/services/purchase_service.dart';
 
 import 'test_helpers.dart';
 
@@ -23,7 +22,6 @@ void main() {
   Future<void> pumpEditor(
     WidgetTester tester, {
     Routine? existingRoutine,
-    PurchaseService? purchaseService,
   }) async {
     final navigatorKey = GlobalKey<NavigatorState>();
     await tester.pumpWidget(MaterialApp(
@@ -33,7 +31,6 @@ void main() {
     navigatorKey.currentState!.push(MaterialPageRoute(
       builder: (_) => RoutineEditorScreen(
         repository: repository,
-        purchaseService: purchaseService ?? PurchaseService.forTesting(),
         existingRoutine: existingRoutine,
       ),
     ));
@@ -115,23 +112,9 @@ void main() {
     expect(find.byType(TextField), findsNWidgets(2));
   });
 
-  testWidgets(
-      'choisir une icône d\'étape affiche un message quand la personnalisation est verrouillée',
+  testWidgets('choisir une icône d\'étape ouvre le sélecteur',
       (tester) async {
     await pumpEditor(tester);
-
-    await tester.tap(find.byIcon(Icons.check_circle_outline));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('La personnalisation des icônes fait partie du déblocage complet.'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('choisir une icône d\'étape ouvre le sélecteur une fois débloqué',
-      (tester) async {
-    await pumpEditor(tester, purchaseService: PurchaseService.forTesting(isUnlocked: true));
 
     await tester.tap(find.byIcon(Icons.check_circle_outline));
     await tester.pumpAndSettle();

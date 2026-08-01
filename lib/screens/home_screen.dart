@@ -3,23 +3,18 @@ import 'package:flutter/material.dart';
 import '../data/active_run_store.dart';
 import '../data/routine_repository.dart';
 import '../models/routine.dart';
-import '../services/purchase_service.dart';
 import 'history_screen.dart';
 import 'routine_editor_screen.dart';
 import 'routine_player_screen.dart';
-
-const int kFreeRoutineLimit = 3;
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.repository,
-    required this.purchaseService,
     required this.activeRunStore,
   });
 
   final RoutineRepository repository;
-  final PurchaseService purchaseService;
   final ActiveRunStore activeRunStore;
 
   @override
@@ -34,18 +29,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    widget.purchaseService.addListener(_onPurchaseChanged);
     _reload();
-  }
-
-  @override
-  void dispose() {
-    widget.purchaseService.removeListener(_onPurchaseChanged);
-    super.dispose();
-  }
-
-  void _onPurchaseChanged() {
-    if (mounted) setState(() {});
   }
 
   Future<void> _reload() async {
@@ -79,7 +63,6 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(
         builder: (_) => RoutineEditorScreen(
           repository: widget.repository,
-          purchaseService: widget.purchaseService,
           existingRoutine: routine,
         ),
       ),
@@ -112,61 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _onAddPressed() async {
-    final unlocked = widget.purchaseService.isUnlocked;
-    if (!unlocked && _routines.length >= kFreeRoutineLimit) {
-      await _showPaywall();
-      return;
-    }
     await _editRoutine(null);
-  }
-
-  Future<void> _showPaywall() async {
-    await showModalBottomSheet(
-      context: context,
-      showDragHandle: true,
-      builder: (context) {
-        final product = widget.purchaseService.product;
-        final priceLabel = product?.price ?? '5\$';
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Débloquer routines illimitées',
-                style: Theme.of(context).textTheme.headlineMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Les 3 routines de démo restent gratuites pour toujours. '
-                'Un achat unique — pas d\'abonnement — débloque un nombre '
-                'illimité de routines et la personnalisation des icônes.',
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                onPressed: widget.purchaseService.product == null
-                    ? null
-                    : () async {
-                        await widget.purchaseService.buy();
-                        if (context.mounted) Navigator.of(context).pop();
-                      },
-                child: Text('Débloquer — $priceLabel'),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: () async {
-                  await widget.purchaseService.restorePurchases();
-                },
-                child: const Text('Restaurer un achat déjà effectué'),
-              ),
-            ],
-          ),
-        );
-      },
-    );
   }
 
   @override

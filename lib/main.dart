@@ -4,7 +4,6 @@ import 'data/active_run_store.dart';
 import 'data/routine_repository.dart';
 import 'data/seed_data.dart';
 import 'screens/home_screen.dart';
-import 'services/purchase_service.dart';
 import 'theme/app_theme.dart';
 
 void main() {
@@ -21,25 +20,13 @@ class RoutineApp extends StatefulWidget {
 
 class _RoutineAppState extends State<RoutineApp> {
   final _repository = RoutineRepository();
-  final _purchaseService = PurchaseService();
   final _activeRunStore = ActiveRunStore();
   late final Future<void> _ready;
 
   @override
   void initState() {
     super.initState();
-    // Le seed et l'init des achats sont indépendants du rendu de l'écran
-    // d'accueil, qui recharge lui-même ses données au premier build.
-    _ready = Future.wait([
-      seedDemoRoutinesIfNeeded(_repository),
-      _purchaseService.init(),
-    ]);
-  }
-
-  @override
-  void dispose() {
-    _purchaseService.dispose();
-    super.dispose();
+    _ready = seedDemoRoutinesIfNeeded(_repository);
   }
 
   @override
@@ -58,7 +45,6 @@ class _RoutineAppState extends State<RoutineApp> {
           }
           return HomeScreen(
             repository: _repository,
-            purchaseService: _purchaseService,
             activeRunStore: _activeRunStore,
           );
         },
