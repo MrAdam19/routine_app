@@ -36,11 +36,15 @@ Confidentialité par conception :
 - Aucune donnée envoyée à un serveur : tout reste sur votre appareil.
 - Aucune publicité.
 
-Entièrement gratuite, sans limite de routines ni fonctionnalité payante.
-
 Mes routines est un outil d'assistance neutre — pas une promesse de
 "réparer" votre organisation ou de vous "guérir". C'est simplement un
 appui pour rendre une étape à la fois plus facile à commencer.
+
+## Prix
+
+Application payante, 5$ (paiement unique via la fiche Play Store,
+aucun achat intégré ni abonnement — voir champ "Prix" lors de la
+création de la fiche, section Monétiser > Tarification de l'app).
 
 ## Catégorie
 
@@ -69,8 +73,10 @@ suffisent pour une première soumission.
 
 ## Icône et graphique de présentation
 
-Pas encore préparés — à faire séparément (icône adaptative Android,
-1024x500 pour le graphique de présentation du Play Store).
+Faits, dans `assets/icon/` (icône adaptative Android, générée via
+`tool/icon/generate_icon.dart` + `flutter_launcher_icons`) et
+`screenshots/feature_graphic.png` (1024x500, graphique de présentation
+Play Store).
 
 ## Politique de confidentialité (obligatoire pour toute app Play Store)
 
