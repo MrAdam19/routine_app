@@ -18,6 +18,14 @@ dependencies:
   sqflite: ^2.3.0
   path: ^1.9.0
 
+  # Plugin sqflite mobile n'a pas d'implémentation desktop (Linux/Windows) :
+  # sqflite_common_ffi fournit databaseFactoryFfi pour ces plateformes,
+  # activé conditionnellement dans main.dart. sqlite3_flutter_libs embarque
+  # la lib native dans le bundle Linux/Windows (sinon symbole
+  # sqlite3_initialize introuvable au runtime).
+  sqflite_common_ffi: ^2.3.0
+  sqlite3_flutter_libs: ^0.5.0
+
   # Petites préférences clé-valeur : drapeau "déjà seedé",
   # état de la routine en pause (reprise exacte après interruption).
   shared_preferences: ^2.2.0
@@ -28,11 +36,6 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
-
-  # Base sqflite en mémoire pour les tests du repository, sans dépendre
-  # d'un appareil/émulateur Android (le plugin sqflite normal n'a pas
-  # d'implémentation qui tourne dans `flutter test`).
-  sqflite_common_ffi: ^2.3.0
 
   # Génère les icônes Android (legacy + adaptative) depuis assets/icon/ —
   # voir tool/icon/generate_icon.dart pour la source de ces images et
