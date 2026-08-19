@@ -27,6 +27,7 @@ import 'package:routine_app/data/database_helper.dart';
 import 'package:routine_app/data/routine_repository.dart';
 import 'package:routine_app/data/seed_data.dart';
 import 'package:routine_app/models/routine_run.dart';
+import 'package:routine_app/screens/badges_screen.dart';
 import 'package:routine_app/screens/history_screen.dart';
 import 'package:routine_app/screens/home_screen.dart';
 import 'package:routine_app/screens/routine_player_screen.dart';
@@ -204,5 +205,21 @@ void main() {
     });
     await _pumpScreen(tester, HistoryScreen(repository: repository));
     await _capture(tester, 'history_screen');
+
+    // 5. Badges — mélange débloqué/à débloquer, pour montrer la collection
+    // qui grandit sans spoiler tout le catalogue.
+    await tester.runAsync(() async {
+      for (var i = 0; i < 5; i++) {
+        await repository.insertRunAndCheckBadge(RoutineRun(
+          routineId: morningRoutine.id!,
+          routineName: 'Routine du matin',
+          startedAt: now.subtract(Duration(days: 5 - i)),
+          endedAt: now.subtract(Duration(days: 5 - i)).add(const Duration(minutes: 5)),
+          status: RunStatus.completed,
+        ));
+      }
+    });
+    await _pumpScreen(tester, BadgesScreen(repository: repository));
+    await _capture(tester, 'badges_screen');
   });
 }

@@ -30,6 +30,10 @@ Comment ça marche :
   l'application.
 - 3 routines de démonstration sont prêtes à l'emploi dès le premier
   lancement — aucune configuration requise.
+- Une petite collection de badges à découvrir au fil des routines
+  menées à terme — juste pour le plaisir, sans classement, sans compte
+  à rebours, et sans jamais rien retirer si une routine est
+  interrompue.
 
 Confidentialité par conception :
 - Aucun compte à créer.
@@ -64,6 +68,9 @@ Faites, dans `screenshots/` (1080x1920, format standard Play Store) :
 3. `paused_banner.png` — bannière "En pause" avec bouton "Reprendre".
 4. `history_screen.png` — historique (statuts neutres, sans couleur de
    jugement).
+5. `badges_screen.png` — collection de badges, mélange débloqué/à
+   débloquer (aucun cadenas, aucune couleur d'alerte sur les non
+   débloqués).
 
 Générées via `tool/screenshots/generate_screenshots.dart` (rendu réel des
 écrans à travers le harnais de test Flutter, faute d'appareil/émulateur
