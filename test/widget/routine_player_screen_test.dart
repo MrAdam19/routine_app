@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:routine_app/data/active_run_store.dart';
 import 'package:routine_app/data/routine_repository.dart';
+import 'package:routine_app/models/badge.dart';
 import 'package:routine_app/models/routine.dart';
 import 'package:routine_app/models/routine_run.dart';
 import 'package:routine_app/models/routine_step.dart';
@@ -103,6 +104,62 @@ void main() {
     final history = await real(tester, () => repository.getHistory());
     expect(history, hasLength(1));
     expect(history.single.status, RunStatus.interrupted);
+  });
+
+  testWidgets('"Terminer plus tard" ne débloque jamais de badge', (tester) async {
+    await pumpPlayer(tester);
+
+    await tester.tap(find.text('Terminer plus tard'));
+    await tester.pump();
+    await settleAfterDb(tester);
+
+    expect(await real(tester, () => repository.getUnlockedBadgeKeys()), isEmpty);
+  });
+
+  testWidgets(
+      'compléter la première routine franchit le premier seuil et affiche le badge',
+      (tester) async {
+    await pumpPlayer(tester);
+
+    await tester.tap(find.text('Étape suivante')); // -> étape 2
+    await tester.pump();
+    await settleAfterDb(tester);
+    await tester.tap(find.text('Terminer'));
+    await tester.pump();
+    await settleAfterDb(tester);
+
+    final firstBadge = kBadgeCatalog.first; // seuil 1
+    expect(find.text(firstBadge.title), findsOneWidget);
+    expect(find.text(firstBadge.description), findsOneWidget);
+  });
+
+  testWidgets('compléter une routine sans franchir de nouveau seuil affiche la dialog normale',
+      (tester) async {
+    // Une routine déjà complétée au préalable : le prochain seuil est à 3.
+    await real(
+      tester,
+      () => repository.insertRunAndCheckBadge(RoutineRun(
+        routineId: 1,
+        routineName: routine.name,
+        startedAt: DateTime(2026, 1, 1),
+        endedAt: DateTime(2026, 1, 1),
+        status: RunStatus.completed,
+      )),
+    );
+
+    await pumpPlayer(tester);
+
+    await tester.tap(find.text('Étape suivante')); // -> étape 2
+    await tester.pump();
+    await settleAfterDb(tester);
+    await tester.tap(find.text('Terminer'));
+    await tester.pump();
+    await settleAfterDb(tester);
+
+    expect(find.text('Routine terminée'), findsOneWidget);
+    for (final badge in kBadgeCatalog) {
+      expect(find.text(badge.title), findsNothing);
+    }
   });
 
   testWidgets('"Pause" enregistre l\'état en cours sans créer de passage dans l\'historique',

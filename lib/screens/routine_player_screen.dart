@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' show pi;
 
+import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -7,6 +9,7 @@ import '../data/active_run_store.dart';
 import '../data/routine_repository.dart';
 import '../models/routine.dart';
 import '../models/routine_run.dart';
+import '../theme/app_theme.dart';
 import '../theme/routine_icons.dart';
 
 /// Le cœur du produit : une seule étape visible à la fois, un seul bouton
@@ -37,10 +40,13 @@ class _RoutinePlayerScreenState extends State<RoutinePlayerScreen> {
   Timer? _timer;
   late DateTime _startedAt;
   bool _finished = false;
+  late final ConfettiController _confettiController;
 
   @override
   void initState() {
     super.initState();
+    _confettiController =
+        ConfettiController(duration: const Duration(milliseconds: 800));
     _init();
   }
 
@@ -125,7 +131,7 @@ class _RoutinePlayerScreenState extends State<RoutinePlayerScreen> {
   Future<void> _completeRoutine() async {
     _timer?.cancel();
     await widget.activeRunStore.clear();
-    await widget.repository.insertRun(
+    final badge = await widget.repository.insertRunAndCheckBadge(
       RoutineRun(
         routineId: widget.routine.id!,
         routineName: widget.routine.name,
@@ -136,19 +142,52 @@ class _RoutinePlayerScreenState extends State<RoutinePlayerScreen> {
     );
     setState(() => _finished = true);
     if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Routine terminée'),
-        content: Text('« ${widget.routine.name} » est terminée.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('OK'),
+
+    if (badge != null) {
+      _confettiController.play();
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Routine terminée'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('« ${widget.routine.name} » est terminée.'),
+              const SizedBox(height: 20),
+              Icon(badge.icon, size: 56, color: AppColors.sageDark),
+              const SizedBox(height: 8),
+              Text(
+                badge.title,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 4),
+              Text(badge.description, textAlign: TextAlign.center),
+            ],
           ),
-        ],
-      ),
-    );
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    } else {
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Routine terminée'),
+          content: Text('« ${widget.routine.name} » est terminée.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    }
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -176,6 +215,7 @@ class _RoutinePlayerScreenState extends State<RoutinePlayerScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _confettiController.dispose();
     super.dispose();
   }
 
@@ -191,66 +231,92 @@ class _RoutinePlayerScreenState extends State<RoutinePlayerScreen> {
         ? 1 - ((_remainingSeconds ?? 0) / step.durationSeconds!)
         : 0.0;
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _pause();
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(widget.routine.name),
-          leading: IconButton(
-            icon: const Icon(Icons.close),
-            onPressed: _pause,
-          ),
-        ),
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              children: [
-                Text(
-                  'Étape ${_currentIndex + 1} sur ${widget.routine.steps.length}',
-                  style: const TextStyle(color: Colors.black45),
-                ),
-                const Spacer(flex: 2),
-                Icon(iconForCodePoint(step.iconCodePoint), size: 96),
-                const SizedBox(height: 24),
-                Text(
-                  step.label,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 32),
-                if (hasTimer)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: LinearProgressIndicator(
-                      value: progress.clamp(0.0, 1.0),
-                      minHeight: 10,
-                    ),
-                  ),
-                const Spacer(flex: 3),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _goToNextStep,
-                    child: Text(_isLastStep ? 'Terminer' : 'Étape suivante'),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+    return Stack(
+      children: [
+        PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _pause();
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text(widget.routine.name),
+              leading: IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: _pause,
+              ),
+            ),
+            body: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
                   children: [
-                    TextButton(onPressed: _pause, child: const Text('Pause')),
-                    TextButton(onPressed: _finishLater, child: const Text('Terminer plus tard')),
+                    Text(
+                      'Étape ${_currentIndex + 1} sur ${widget.routine.steps.length}',
+                      style: const TextStyle(color: Colors.black45),
+                    ),
+                    const Spacer(flex: 2),
+                    Icon(iconForCodePoint(step.iconCodePoint), size: 96),
+                    const SizedBox(height: 24),
+                    Text(
+                      step.label,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: 32),
+                    if (hasTimer)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: LinearProgressIndicator(
+                          value: progress.clamp(0.0, 1.0),
+                          minHeight: 10,
+                        ),
+                      ),
+                    const Spacer(flex: 3),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: _goToNextStep,
+                        child: Text(_isLastStep ? 'Terminer' : 'Étape suivante'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        TextButton(onPressed: _pause, child: const Text('Pause')),
+                        TextButton(onPressed: _finishLater, child: const Text('Terminer plus tard')),
+                      ],
+                    ),
                   ],
                 ),
+              ),
+            ),
+          ),
+        ),
+        // Ne joue qu'au déblocage d'un badge (voir _completeRoutine) — pas à
+        // chaque routine terminée, pour garder l'effet rare et éviter la
+        // surstimulation d'une animation répétée à chaque passage.
+        IgnorePointer(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConfettiWidget(
+              confettiController: _confettiController,
+              blastDirection: pi / 2,
+              numberOfParticles: 24,
+              maxBlastForce: 12,
+              minBlastForce: 6,
+              emissionFrequency: 0,
+              gravity: 0.4,
+              colors: const [
+                AppColors.sage,
+                AppColors.sageDark,
+                AppColors.ink,
               ],
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

@@ -11,8 +11,13 @@ class DatabaseHelper {
   /// uniquement aux tests, pour ne jamais partager d'état entre eux.
   factory DatabaseHelper.forTesting() => DatabaseHelper._(inMemoryDatabasePath);
 
+  /// Comme [forTesting], mais sur un chemin de fichier donné plutôt qu'en
+  /// mémoire — sert uniquement à tester une vraie migration `onUpgrade` en
+  /// ouvrant successivement une base persistée à deux versions différentes.
+  factory DatabaseHelper.forTestingAtPath(String path) => DatabaseHelper._(path);
+
   static const _dbName = 'routine_app.db';
-  static const _dbVersion = 1;
+  static const _dbVersion = 2;
 
   final String? _dbPath;
   Database? _db;
@@ -62,6 +67,26 @@ class DatabaseHelper {
             status TEXT NOT NULL
           )
         ''');
+        await db.execute('''
+          CREATE TABLE unlocked_badges (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            badge_key TEXT NOT NULL UNIQUE,
+            unlocked_at TEXT NOT NULL
+          )
+        ''');
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        // Ajout uniquement : ne touche jamais aux tables existantes, pour ne
+        // perdre aucune donnée sur les installs déjà en place.
+        if (oldVersion < 2) {
+          await db.execute('''
+            CREATE TABLE unlocked_badges (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              badge_key TEXT NOT NULL UNIQUE,
+              unlocked_at TEXT NOT NULL
+            )
+          ''');
+        }
       },
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');

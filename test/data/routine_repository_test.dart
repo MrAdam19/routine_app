@@ -7,6 +7,22 @@ import 'package:routine_app/models/routine.dart';
 import 'package:routine_app/models/routine_run.dart';
 import 'package:routine_app/models/routine_step.dart';
 
+RoutineRun _completedRun({int routineId = 1}) => RoutineRun(
+      routineId: routineId,
+      routineName: 'Routine du matin',
+      startedAt: DateTime(2026, 1, 1, 8, 0),
+      endedAt: DateTime(2026, 1, 1, 8, 5),
+      status: RunStatus.completed,
+    );
+
+RoutineRun _interruptedRun({int routineId = 1}) => RoutineRun(
+      routineId: routineId,
+      routineName: 'Routine du matin',
+      startedAt: DateTime(2026, 1, 1, 8, 0),
+      endedAt: DateTime(2026, 1, 1, 8, 3),
+      status: RunStatus.interrupted,
+    );
+
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
@@ -123,6 +139,63 @@ void main() {
       expect(history, hasLength(2));
       expect(history.first.status, RunStatus.interrupted); // le plus récent
       expect(history.last.status, RunStatus.completed);
+    });
+
+    test('countCompletedRuns ne compte que les routines complétées',
+        () async {
+      await repository.insertRun(_completedRun());
+      await repository.insertRun(_interruptedRun());
+      await repository.insertRun(_completedRun());
+
+      expect(await repository.countCompletedRuns(), 2);
+    });
+
+    test(
+        'insertRunAndCheckBadge débloque le badge du premier seuil franchi (1 routine complétée)',
+        () async {
+      final badge = await repository.insertRunAndCheckBadge(_completedRun());
+
+      expect(badge, isNotNull);
+      expect(badge!.threshold, 1);
+      expect(await repository.getUnlockedBadgeKeys(), {badge.key});
+    });
+
+    test('insertRunAndCheckBadge renvoie null entre deux seuils', () async {
+      await repository.insertRunAndCheckBadge(_completedRun()); // seuil 1
+      final second = await repository.insertRunAndCheckBadge(_completedRun());
+
+      expect(second, isNull); // le seuil suivant est à 3
+    });
+
+    test('insertRunAndCheckBadge renvoie null pour une routine interrompue',
+        () async {
+      final badge =
+          await repository.insertRunAndCheckBadge(_interruptedRun());
+
+      expect(badge, isNull);
+      expect(await repository.countCompletedRuns(), 0);
+      expect(await repository.getUnlockedBadgeKeys(), isEmpty);
+    });
+
+    test('insertRunAndCheckBadge débloque le badge du 3ᵉ seuil à la 3ᵉ routine complétée',
+        () async {
+      await repository.insertRunAndCheckBadge(_completedRun()); // 1
+      await repository.insertRunAndCheckBadge(_completedRun()); // 2
+      final third = await repository.insertRunAndCheckBadge(_completedRun()); // 3
+
+      expect(third, isNotNull);
+      expect(third!.threshold, 3);
+      expect(await repository.getUnlockedBadgeKeys(), hasLength(2));
+    });
+
+    test('getUnlockedBadges associe chaque clé débloquée à sa date',
+        () async {
+      await repository.insertRunAndCheckBadge(_completedRun());
+
+      final unlocked = await repository.getUnlockedBadges();
+
+      expect(unlocked, hasLength(1));
+      expect(unlocked.values.single, isA<DateTime>());
     });
   });
 }

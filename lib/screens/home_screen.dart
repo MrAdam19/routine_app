@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/active_run_store.dart';
 import '../data/routine_repository.dart';
 import '../models/routine.dart';
+import 'badges_screen.dart';
 import 'history_screen.dart';
 import 'routine_editor_screen.dart';
 import 'routine_player_screen.dart';
@@ -104,6 +105,15 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Mes routines'),
         actions: [
+          IconButton(
+            tooltip: 'Badges',
+            icon: const Icon(Icons.emoji_events_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => BadgesScreen(repository: widget.repository),
+              ),
+            ),
+          ),
           IconButton(
             tooltip: 'Historique',
             icon: const Icon(Icons.history),
