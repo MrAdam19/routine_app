@@ -23,6 +23,9 @@ dependencies:
   shared_preferences: ^2.2.0
 
   cupertino_icons: ^1.0.6
+
+  # Confettis à l'écran, uniquement au déblocage d'un badge (jamais à
+  # chaque routine terminée) — voir routine_player_screen.dart.
   confetti: ^0.8.0
 
 dev_dependencies:

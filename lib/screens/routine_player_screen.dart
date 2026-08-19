@@ -152,7 +152,17 @@ class _RoutinePlayerScreenState extends State<RoutinePlayerScreen> {
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Routine terminée'),
-          content: Text('« ${widget.routine.name} » est terminée.'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('« ${widget.routine.name} » est terminée.'),
+              const SizedBox(height: 20),
+              const _CelebrationIcon(
+                icon: Icons.check_circle,
+                color: AppColors.sageDark,
+              ),
+            ],
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
@@ -182,7 +192,7 @@ class _RoutinePlayerScreenState extends State<RoutinePlayerScreen> {
           children: [
             Text('« ${widget.routine.name} » est terminée.'),
             const SizedBox(height: 20),
-            Icon(badge.icon, size: 56, color: AppColors.sageDark),
+            _CelebrationIcon(icon: badge.icon, color: AppColors.sageDark),
             const SizedBox(height: 8),
             Text(
               badge.title,
@@ -337,6 +347,51 @@ class _RoutinePlayerScreenState extends State<RoutinePlayerScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Petite animation "pop" jouée à chaque routine terminée, badge ou pas —
+/// volontairement discrète (pas de particules, juste l'icône qui rebondit
+/// une fois à l'apparition) pour ne pas surstimuler avec un effet plein à
+/// chaque passage. Les confettis restent réservés au déblocage d'un badge,
+/// voir _showBadgeUnlockedDialog ci-dessus.
+class _CelebrationIcon extends StatefulWidget {
+  const _CelebrationIcon({required this.icon, required this.color});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  State<_CelebrationIcon> createState() => _CelebrationIconState();
+}
+
+class _CelebrationIconState extends State<_CelebrationIcon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    )..forward();
+    _scale = CurvedAnimation(parent: _controller, curve: Curves.easeOutBack);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScaleTransition(
+      scale: _scale,
+      child: Icon(widget.icon, size: 56, color: widget.color),
     );
   }
 }
