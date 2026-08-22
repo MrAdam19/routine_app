@@ -84,6 +84,62 @@ Widget _checkMotif({required double size, required Color background}) {
   );
 }
 
+/// Mockup stylisé de l'écran de lecture d'une routine, pour donner au
+/// graphique de présentation un peu de contenu concret au-delà du logo.
+Widget _phoneMockup() {
+  return Container(
+    width: 560,
+    height: 820,
+    padding: const EdgeInsets.all(48),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(56),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.4), width: 5),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _routineRow(checked: true, active: false),
+        const SizedBox(height: 40),
+        _routineRow(checked: false, active: true),
+        const SizedBox(height: 40),
+        _routineRow(checked: false, active: false),
+      ],
+    ),
+  );
+}
+
+Widget _routineRow({required bool checked, required bool active}) {
+  return Row(
+    children: [
+      Container(
+        width: 80,
+        height: 80,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: checked ? Colors.white : Colors.white.withValues(alpha: 0.18),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.6), width: 3),
+        ),
+        alignment: Alignment.center,
+        child: checked
+            ? const Icon(Icons.check, color: AppColors.sageDark, size: 48)
+            : null,
+      ),
+      const SizedBox(width: 32),
+      Expanded(
+        child: Container(
+          height: 40,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: active ? 0.95 : 0.35),
+            borderRadius: BorderRadius.circular(20),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -127,28 +183,43 @@ void main() {
       child: _checkMotif(size: 1024, background: AppColors.sageDark),
     );
 
-    // 4. Graphique de présentation Play Store (1024x500) : même motif,
-    // recentré, avec le nom de l'app à côté.
+    // 4. Graphique de présentation Play Store, rendu à 2048x1000 (2x le
+    // minimum 1024x500, même ratio 2.048:1 — Play Console refuse un import
+    // pile au minimum). Design plus riche qu'un simple aplat + texte
+    // (dégradé + mockup stylisé d'une routine) : une première version en
+    // fond uni + icône + texte se voyait systématiquement refusée par le
+    // sélecteur d'éléments de la fiche ("recadrez-la"/"trop petite") quelle
+    // que soit la taille ou le ratio essayés — probablement un filtre de
+    // qualité visuelle plutôt qu'une contrainte de dimensions.
     await _renderToFile(
       tester,
-      size: const Size(1024, 500),
+      size: const Size(2048, 1000),
       path: '$_screenshotsDir/feature_graphic.png',
       child: Container(
-        color: AppColors.sageDark,
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.sageDark, AppColors.sage],
+          ),
+        ),
+        child: Row(
           children: [
-            Icon(Icons.check_circle, size: 260, color: Colors.white),
-            SizedBox(width: 32),
-            Text(
+            const SizedBox(width: 100),
+            const Icon(Icons.check_circle, size: 260, color: Colors.white),
+            const SizedBox(width: 36),
+            const Text(
               'Mes routines',
               style: TextStyle(
                 fontFamily: 'Roboto',
-                fontSize: 88,
+                fontSize: 104,
                 fontWeight: FontWeight.w600,
                 color: Colors.white,
               ),
             ),
+            const Spacer(),
+            _phoneMockup(),
+            const SizedBox(width: 100),
           ],
         ),
       ),
