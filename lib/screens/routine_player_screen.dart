@@ -142,8 +142,8 @@ class _RoutinePlayerScreenState extends State<RoutinePlayerScreen> {
         status: RunStatus.completed,
       ),
     );
-    setState(() => _finished = true);
     if (!mounted) return;
+    setState(() => _finished = true);
 
     if (badge != null) {
       await _showBadgeUnlockedDialog(badge);
