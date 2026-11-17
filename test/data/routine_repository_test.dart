@@ -3,6 +3,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:routine_app/data/database_helper.dart';
 import 'package:routine_app/data/routine_repository.dart';
+import 'package:routine_app/models/reminder.dart';
 import 'package:routine_app/models/routine.dart';
 import 'package:routine_app/models/routine_run.dart';
 import 'package:routine_app/models/routine_step.dart';
@@ -195,7 +196,209 @@ void main() {
       final unlocked = await repository.getUnlockedBadges();
 
       expect(unlocked, hasLength(1));
-      expect(unlocked.values.single, isA<DateTime>());
+      // La date de déblocage est la fin du passage qui l'a débloqué.
+      expect(unlocked.values.single, DateTime(2026, 1, 1, 8, 5));
+    });
+    test('une nouvelle routine se place en fin de liste', () async {
+      final a = await repository.createRoutine(const Routine(name: 'A'));
+      final b = await repository.createRoutine(const Routine(name: 'B'));
+      // Même avec un orderIndex d'entrée fantaisiste, elle va à la fin.
+      final c = await repository.createRoutine(
+        const Routine(name: 'C', orderIndex: -5),
+      );
+
+      final all = await repository.getAllRoutines();
+
+      expect(all.map((r) => r.id), [a, b, c]);
+      expect(all.map((r) => r.orderIndex), [0, 1, 2]);
+    });
+
+    test('reorderRoutines change l\'ordre renvoyé par getAllRoutines',
+        () async {
+      final a = await repository.createRoutine(const Routine(name: 'A'));
+      final b = await repository.createRoutine(const Routine(name: 'B'));
+      final c = await repository.createRoutine(const Routine(name: 'C'));
+
+      await repository.reorderRoutines([c, a, b]);
+
+      final all = await repository.getAllRoutines();
+      expect(all.map((r) => r.name), ['C', 'A', 'B']);
+    });
+
+    test('updateRoutine ne déplace pas la routine dans la liste', () async {
+      await repository.createRoutine(const Routine(name: 'A'));
+      final b = await repository.createRoutine(const Routine(name: 'B'));
+      await repository.createRoutine(const Routine(name: 'C'));
+
+      final routine = await repository.getRoutine(b);
+      // orderIndex volontairement faux : updateRoutine doit l'ignorer.
+      await repository.updateRoutine(
+        routine!.copyWith(name: 'B renommée', orderIndex: 99),
+      );
+
+      final all = await repository.getAllRoutines();
+      expect(all.map((r) => r.name), ['A', 'B renommée', 'C']);
+    });
+
+    test('icône et rappel d\'une routine survivent à l\'enregistrement',
+        () async {
+      final id = await repository.createRoutine(Routine(
+        name: 'Matin',
+        iconCodePoint: 0xe123,
+        reminder: RoutineReminder(
+          minutesOfDay: 7 * 60 + 30,
+          weekdays: const {DateTime.monday, DateTime.friday},
+        ),
+        steps: const [
+          RoutineStep(routineId: 0, label: 'Se lever', orderIndex: 0),
+        ],
+      ));
+
+      final loaded = await repository.getRoutine(id);
+
+      expect(loaded!.iconCodePoint, 0xe123);
+      expect(loaded.reminder, isNotNull);
+      expect(loaded.reminder!.hour, 7);
+      expect(loaded.reminder!.minute, 30);
+      expect(loaded.reminder!.weekdays, {DateTime.monday, DateTime.friday});
+    });
+
+    test('updateRoutine peut retirer un rappel existant', () async {
+      final id = await repository.createRoutine(Routine(
+        name: 'Matin',
+        reminder: RoutineReminder.everyDay(hour: 8),
+      ));
+
+      final routine = await repository.getRoutine(id);
+      await repository.updateRoutine(routine!.copyWith(clearReminder: true));
+
+      expect((await repository.getRoutine(id))!.reminder, isNull);
+    });
+
+    test('les étapes sont renumérotées sans trou ni doublon', () async {
+      final id = await repository.createRoutine(const Routine(
+        name: 'Désordre',
+        steps: [
+          RoutineStep(routineId: 0, label: 'Troisième', orderIndex: 9),
+          RoutineStep(routineId: 0, label: 'Première', orderIndex: 2),
+          RoutineStep(routineId: 0, label: 'Deuxième', orderIndex: 2),
+        ],
+      ));
+
+      final steps = (await repository.getRoutine(id))!.steps;
+
+      expect(steps.map((s) => s.label), ['Première', 'Deuxième', 'Troisième']);
+      expect(steps.map((s) => s.orderIndex), [0, 1, 2]);
+    });
+
+    test('getAllRoutines rattache chaque étape à la bonne routine', () async {
+      await repository.createRoutine(const Routine(
+        name: 'A',
+        steps: [
+          RoutineStep(routineId: 0, label: 'A1', orderIndex: 0),
+          RoutineStep(routineId: 0, label: 'A2', orderIndex: 1),
+        ],
+      ));
+      await repository.createRoutine(const Routine(name: 'Vide'));
+      await repository.createRoutine(const Routine(
+        name: 'B',
+        steps: [RoutineStep(routineId: 0, label: 'B1', orderIndex: 0)],
+      ));
+
+      final all = await repository.getAllRoutines();
+
+      expect(all[0].steps.map((s) => s.label), ['A1', 'A2']);
+      expect(all[1].steps, isEmpty);
+      expect(all[2].steps.map((s) => s.label), ['B1']);
+    });
+
+    test('duplicateRoutine copie nom, icône et étapes, mais pas le rappel',
+        () async {
+      final id = await repository.createRoutine(Routine(
+        name: 'Matin',
+        iconCodePoint: 0xe123,
+        reminder: RoutineReminder.everyDay(hour: 7),
+        steps: const [
+          RoutineStep(
+            routineId: 0,
+            label: 'Se lever',
+            orderIndex: 0,
+            durationSeconds: 30,
+          ),
+          RoutineStep(routineId: 0, label: 'Boire', orderIndex: 1),
+        ],
+      ));
+
+      final copyId =
+          await repository.duplicateRoutine(id, newName: 'Matin (copie)');
+
+      final copy = await repository.getRoutine(copyId);
+      expect(copyId, isNot(id));
+      expect(copy!.name, 'Matin (copie)');
+      expect(copy.iconCodePoint, 0xe123);
+      expect(copy.reminder, isNull);
+      expect(copy.isDemo, isFalse);
+      expect(copy.steps.map((s) => s.label), ['Se lever', 'Boire']);
+      expect(copy.steps.first.durationSeconds, 30);
+      // L'original est intact.
+      expect((await repository.getRoutine(id))!.steps, hasLength(2));
+      expect(await repository.countRoutines(), 2);
+    });
+
+    test('duplicateRoutine sur un id inconnu lève une erreur', () async {
+      expect(
+        () => repository.duplicateRoutine(404, newName: 'X'),
+        throwsArgumentError,
+      );
+    });
+
+    test('activeSeconds d\'un passage survit à l\'enregistrement', () async {
+      await repository.insertRun(RoutineRun(
+        routineId: 1,
+        routineName: 'Matin',
+        startedAt: DateTime(2026, 1, 1, 8, 0),
+        endedAt: DateTime(2026, 1, 1, 8, 5),
+        status: RunStatus.completed,
+        activeSeconds: 245,
+      ));
+
+      expect((await repository.getHistory()).single.activeSeconds, 245);
+    });
+
+    test('getStats sur une base vide renvoie des zéros', () async {
+      final stats = await repository.getStats(now: DateTime(2026, 3, 10));
+
+      expect(stats.completedTotal, 0);
+      expect(stats.completedLast7Days, 0);
+      expect(stats.activeSecondsTotal, 0);
+    });
+
+    test('getStats ne compte que les routines complétées, sur les bonnes périodes',
+        () async {
+      final now = DateTime(2026, 3, 10, 12);
+      RoutineRun run(DateTime end, RunStatus status, int? active) => RoutineRun(
+            routineId: 1,
+            routineName: 'Matin',
+            startedAt: end.subtract(const Duration(minutes: 5)),
+            endedAt: end,
+            status: status,
+            activeSeconds: active,
+          );
+
+      await repository.insertRun(
+          run(DateTime(2026, 3, 10, 8), RunStatus.completed, 300)); // récent
+      await repository.insertRun(
+          run(DateTime(2026, 3, 5, 8), RunStatus.completed, 120)); // récent
+      await repository.insertRun(
+          run(DateTime(2026, 2, 1, 8), RunStatus.completed, null)); // ancien
+      await repository.insertRun(
+          run(DateTime(2026, 3, 9, 8), RunStatus.interrupted, 999)); // ignoré
+
+      final stats = await repository.getStats(now: now);
+
+      expect(stats.completedTotal, 3);
+      expect(stats.completedLast7Days, 2);
+      expect(stats.activeSecondsTotal, 420);
     });
   });
 }

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../data/routine_repository.dart';
+import '../l10n/app_localizations.dart';
 import '../models/badge.dart';
 import '../theme/app_theme.dart';
+import '../util/formatters.dart';
+import '../widgets/icon_tile.dart';
 
 /// Vitrine de tout le catalogue de badges. Un badge non débloqué se décrit
-/// par un fait neutre ("débloqué à la Nᵉ routine complétée"), jamais par un
+/// par un fait neutre ("après N routines complétées"), jamais par un
 /// cadenas, une couleur d'alerte ou un compte à rebours — même esprit que
 /// `history_screen.dart` : pas de mécanique qui ferait sentir un manque.
 class BadgesScreen extends StatefulWidget {
@@ -17,34 +20,62 @@ class BadgesScreen extends StatefulWidget {
   State<BadgesScreen> createState() => _BadgesScreenState();
 }
 
+class _BadgesData {
+  const _BadgesData(this.unlocked, this.completedCount);
+
+  final Map<String, DateTime> unlocked;
+  final int completedCount;
+}
+
 class _BadgesScreenState extends State<BadgesScreen> {
-  late Future<Map<String, DateTime>> _future;
+  late Future<_BadgesData> _future;
 
   @override
   void initState() {
     super.initState();
-    _future = widget.repository.getUnlockedBadges();
+    _future = _load();
+  }
+
+  Future<_BadgesData> _load() async {
+    final unlocked = await widget.repository.getUnlockedBadges();
+    final count = await widget.repository.countCompletedRuns();
+    return _BadgesData(unlocked, count);
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Badges')),
-      body: FutureBuilder<Map<String, DateTime>>(
+      appBar: AppBar(title: Text(l.badgesTitle)),
+      body: FutureBuilder<_BadgesData>(
         future: _future,
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
-          final unlocked = snapshot.data!;
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: kBadgeCatalog.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
+          final data = snapshot.data!;
+          return ListView.builder(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 32),
+            itemCount: kBadgeCatalog.length + 1,
             itemBuilder: (context, index) {
-              final badge = kBadgeCatalog[index];
-              final unlockedAt = unlocked[badge.key];
-              return _BadgeTile(badge: badge, unlockedAt: unlockedAt);
+              if (index == 0) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: Text(
+                    l.badgesSummary(data.completedCount),
+                    key: const ValueKey('badges-summary'),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppPalette.of(context).neutralStatus,
+                        ),
+                  ),
+                );
+              }
+              final badge = kBadgeCatalog[index - 1];
+              return _BadgeTile(
+                badge: badge,
+                unlockedAt: data.unlocked[badge.key],
+              );
             },
           );
         },
@@ -61,28 +92,38 @@ class _BadgeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
+    final unlockedAt = this.unlockedAt;
     final isUnlocked = unlockedAt != null;
-    final iconColor = isUnlocked ? AppColors.sageDark : AppColors.neutralStatus;
 
-    return ListTile(
-      leading: Icon(badge.icon, size: 32, color: iconColor),
-      title: Text(
-        badge.title,
-        style: TextStyle(color: isUnlocked ? AppColors.ink : AppColors.neutralStatus),
+    return Card(
+      // Un badge à venir reste posé sur le fond, sans carte : présent, mais
+      // en retrait.
+      color: isUnlocked ? null : Colors.transparent,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        leading: IconTile(icon: badge.icon, muted: !isUnlocked),
+        title: Text(
+          badge.title(l),
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: isUnlocked ? null : palette.neutralStatus,
+          ),
+        ),
+        subtitle: Text(
+          isUnlocked
+              ? badge.description(l)
+              : l.badgeLockedHint(badge.threshold),
+        ),
+        trailing: isUnlocked
+            ? Text(
+                formatShortDate(context, unlockedAt),
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: palette.neutralStatus),
+              )
+            : null,
       ),
-      subtitle: Text(
-        isUnlocked ? badge.description : 'Débloqué à la ${badge.threshold}ᵉ routine complétée.',
-      ),
-      trailing: isUnlocked ? Text(_formatDate(unlockedAt!)) : null,
     );
   }
-}
-
-const _months = [
-  'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin',
-  'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.',
-];
-
-String _formatDate(DateTime date) {
-  return '${date.day} ${_months[date.month - 1]}';
 }

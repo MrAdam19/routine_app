@@ -1,54 +1,31 @@
 import 'package:flutter/material.dart';
 
+import 'app.dart';
 import 'data/active_run_store.dart';
 import 'data/routine_repository.dart';
-import 'data/seed_data.dart';
-import 'screens/home_screen.dart';
-import 'theme/app_theme.dart';
+import 'data/settings_controller.dart';
+import 'services/app_services.dart';
+import 'services/feedback_player.dart';
+import 'services/local_notifications_reminder_scheduler.dart';
+import 'services/screen_awake.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const RoutineApp());
-}
 
-class RoutineApp extends StatefulWidget {
-  const RoutineApp({super.key});
+  // Chargés avant le premier affichage : le thème et la langue choisis
+  // s'appliquent dès la première image, sans flash du thème par défaut.
+  final settings = await SettingsController.load();
 
-  @override
-  State<RoutineApp> createState() => _RoutineAppState();
-}
-
-class _RoutineAppState extends State<RoutineApp> {
-  final _repository = RoutineRepository();
-  final _activeRunStore = ActiveRunStore();
-  late final Future<void> _ready;
-
-  @override
-  void initState() {
-    super.initState();
-    _ready = seedDemoRoutinesIfNeeded(_repository);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Mes routines',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.theme,
-      home: FutureBuilder<void>(
-        future: _ready,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            );
-          }
-          return HomeScreen(
-            repository: _repository,
-            activeRunStore: _activeRunStore,
-          );
-        },
+  runApp(
+    RoutineApp(
+      services: AppServices(
+        repository: RoutineRepository(),
+        activeRunStore: ActiveRunStore(),
+        settings: settings,
+        reminders: LocalNotificationsReminderScheduler(),
+        screenAwake: const WakelockScreenAwake(),
+        feedback: DeviceFeedbackPlayer(settings),
       ),
-    );
-  }
+    ),
+  );
 }

@@ -23,17 +23,28 @@ Comment ça marche :
 - Une seule étape est affichée à l'écran à la fois — pas de liste
   entière qui peut décourager avant même de commencer.
 - Vous avancez à votre rythme : c'est toujours vous qui appuyez sur
-  "Étape suivante", jamais un minuteur qui vous bouscule.
+  "Étape suivante", jamais un minuteur qui vous bouscule. Un anneau se
+  vide doucement pour les étapes minutées, et un carillon discret
+  signale la fin — sans jamais passer à la suite à votre place. Besoin
+  d'un peu plus de temps ? "+ 1 min", sans jugement.
 - Une pause ou une interruption n'est jamais présentée comme un échec :
   aucune notion de "série brisée", aucune couleur d'alerte.
 - Reprenez exactement où vous vous étiez arrêté, même après avoir fermé
   l'application.
+- Des rappels doux, à l'heure et les jours que vous choisissez : la
+  notification ouvre directement la bonne routine.
 - 3 routines de démonstration sont prêtes à l'emploi dès le premier
-  lancement — aucune configuration requise.
-- Une petite collection de badges à découvrir au fil des routines
-  menées à terme — juste pour le plaisir, sans classement, sans compte
-  à rebours, et sans jamais rien retirer si une routine est
-  interrompue.
+  lancement — aucune configuration requise — et des modèles (douche,
+  retour à la maison, séance de concentration, rangement express,
+  lessive…) évitent la page blanche quand vous créez les vôtres.
+- L'écran reste allumé pendant une routine.
+- Un historique qui ne fait que s'additionner, et une petite collection
+  de badges à découvrir au fil des routines menées à terme — juste pour
+  le plaisir, sans classement, sans compte à rebours, et sans jamais
+  rien retirer si une routine est interrompue.
+- Thème clair ou sombre, en français ou en anglais. Chaque stimulation
+  (son, vibrations, chiffres du minuteur, confettis) se désactive
+  séparément.
 
 Confidentialité par conception :
 - Aucun compte à créer.
@@ -62,21 +73,28 @@ donnant une classification "Tout public".
 
 ## Captures d'écran
 
-Faites, dans `screenshots/` (1080x1920, format standard Play Store) :
-1. `home_screen.png` — écran d'accueil avec les 3 routines de démo.
-2. `player_screen.png` — lecture d'une routine, étape 2/4 avec minuteur.
-3. `paused_banner.png` — bannière "En pause" avec bouton "Reprendre".
-4. `history_screen.png` — historique (statuts neutres, sans couleur de
-   jugement).
-5. `badges_screen.png` — collection de badges, mélange débloqué/à
-   débloquer (aucun cadenas, aucune couleur d'alerte sur les non
-   débloqués).
+Faites, dans `screenshots/` (1080x1920, format standard Play Store —
+téléphone de 360x640 points à densité 3) :
+1. `home_screen.png` — accueil : les routines d'exemple, leurs icônes et
+   leurs rappels.
+2. `player_screen.png` — lecture d'une routine, étape 2/4, anneau du
+   minuteur en cours.
+3. `finished_screen.png` — fin de routine avec un badge débloqué.
+4. `editor_screen.png` — éditeur : étapes, icônes, durées.
+5. `paused_banner.png` — bannière "En pause" avec bouton "Reprendre".
+6. `history_screen.png` — historique groupé par jour, cumuls en tête
+   (statuts neutres, sans couleur de jugement).
+7. `badges_screen.png` — collection de badges, mélange débloqué/à venir
+   (aucun cadenas, aucune couleur d'alerte).
+8. `settings_screen.png` — réglages (thème, langue, stimulations).
+
+Variantes générées en même temps : `screenshots/dark/` (thème sombre)
+et `screenshots/en/` (fiche en anglais, voir plus bas).
 
 Générées via `tool/screenshots/generate_screenshots.dart` (rendu réel des
 écrans à travers le harnais de test Flutter, faute d'appareil/émulateur
 disponible ici) : `flutter test tool/screenshots/generate_screenshots.dart`.
-Le minimum Play Store est 2 captures ; 4-8 est recommandé — celles-ci
-suffisent pour une première soumission.
+Le Play Store accepte jusqu'à 8 captures par téléphone : les 8 ci-dessus.
 
 ## Icône et graphique de présentation
 
@@ -94,3 +112,51 @@ C'est cette URL à coller dans le champ "Politique de confidentialité"
 de la Play Console. Si le contenu de `PRIVACY_POLICY.md` change, mettre
 le Gist à jour manuellement (`gh gist edit` ou via l'interface web) —
 les deux ne sont pas synchronisés automatiquement.
+
+## Fiche en anglais (traduction à ajouter dans la Play Console)
+
+L'application est désormais traduite en anglais : la fiche peut l'être
+aussi (Présence dans la boutique → Fiches Google Play Store → Gérer les
+traductions → English (United States) – en-US). Captures : `screenshots/en/`.
+
+**Title:** My Routines
+
+**Short description:** Guided routines, one step at a time. No judgement, at your pace.
+
+**Full description:**
+
+My Routines helps you get through everyday routines one step at a
+time — designed for people who struggle with getting started, choice
+overload, or structuring their day (ADHD, autism, or simply a hard day).
+
+How it works:
+- Only one step is on screen at a time — no long list to discourage
+  you before you even begin.
+- You go at your own pace: you always tap "Next step" yourself, a timer
+  never rushes you. A ring empties gently for timed steps and a soft
+  chime marks the end — without ever moving on for you. Need a bit
+  more time? "+ 1 min", no judgement.
+- A pause or an interruption is never presented as a failure: no
+  "broken streak", no alarm colours.
+- Pick up exactly where you left off, even after closing the app.
+- Gentle reminders on the days and at the time you choose: the
+  notification opens the right routine directly.
+- 3 example routines are ready from the very first launch — no setup
+  needed — and templates (shower, coming home, focus session, quick
+  tidy-up, laundry…) spare you the blank page when making your own.
+- The screen stays on during a routine.
+- A history that only ever adds up, and a small collection of badges to
+  discover as you complete routines — just for fun, no leaderboard, no
+  countdown, and nothing ever taken away when a routine is interrupted.
+- Light or dark theme, in English or French. Every stimulus (sound,
+  vibration, timer digits, confetti) can be turned off on its own.
+
+Private by design:
+- No account to create.
+- No data sent to any server: everything stays on your device.
+- No ads.
+
+My Routines is a neutral support tool — not a promise to "fix" your
+organisation or "cure" anything. It is simply a hand to make one step
+at a time easier to start.
+

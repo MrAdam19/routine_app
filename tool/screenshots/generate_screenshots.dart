@@ -1,11 +1,17 @@
-// Génère les captures d'écran pour la fiche Play Store (voir
+// Génère les captures d'écran de la fiche Play Store (voir
 // PLAY_STORE_LISTING.md) en rendant les vrais écrans de l'app à travers le
-// harnais de test Flutter (même moteur Skia/widgets qu'un appareil réel),
-// faute d'émulateur ou d'appareil physique disponible dans cet
-// environnement. Volontairement en dehors de test/ : ce n'est pas un test,
-// ça écrit des fichiers sur disque.
+// harnais de test Flutter (même moteur de rendu qu'un appareil réel), faute
+// d'émulateur ou d'appareil physique disponible dans cet environnement.
+// Volontairement en dehors de test/ : ce n'est pas un test, ça écrit des
+// fichiers sur disque.
 //
 // Lancer avec : flutter test tool/screenshots/generate_screenshots.dart
+//
+// Sorties (1080 × 1920 px, soit un téléphone de 360 × 640 points à la
+// densité 3 — les proportions réelles d'un écran de téléphone) :
+//   screenshots/*.png        français, thème clair
+//   screenshots/dark/*.png   français, thème sombre
+//   screenshots/en/*.png     anglais, thème clair
 //
 // Chemins de polices en dur (_loadRealFonts) : spécifiques à
 // l'environnement où ce script a été écrit. Sur une autre machine,
@@ -26,38 +32,30 @@ import 'package:routine_app/data/active_run_store.dart';
 import 'package:routine_app/data/database_helper.dart';
 import 'package:routine_app/data/routine_repository.dart';
 import 'package:routine_app/data/seed_data.dart';
+import 'package:routine_app/data/settings_controller.dart';
+import 'package:routine_app/l10n/app_localizations.dart';
+import 'package:routine_app/models/reminder.dart';
+import 'package:routine_app/models/routine.dart';
 import 'package:routine_app/models/routine_run.dart';
 import 'package:routine_app/screens/badges_screen.dart';
 import 'package:routine_app/screens/history_screen.dart';
 import 'package:routine_app/screens/home_screen.dart';
+import 'package:routine_app/screens/routine_editor_screen.dart';
 import 'package:routine_app/screens/routine_player_screen.dart';
+import 'package:routine_app/screens/settings_screen.dart';
+import 'package:routine_app/services/app_services.dart';
+import 'package:routine_app/services/feedback_player.dart';
+import 'package:routine_app/services/reminder_scheduler.dart';
+import 'package:routine_app/services/screen_awake.dart';
 import 'package:routine_app/theme/app_theme.dart';
 
-// AppTheme.theme.elevatedButtonTheme fixe un TextStyle sans fontFamily
-// explicite. Sur un vrai appareil, ça hérite silencieusement de Roboto
-// (police système) — mais sous `flutter test` en rendu logiciel, avec les
-// polices d'asset désactivées, une famille non précisée retombe sur la
-// police de test générique (glyphes en blocs). On la resurcharge donc ici,
-// uniquement pour ces captures, sans toucher au thème de production (qui
-// n'a pas ce problème sur un vrai appareil).
-final _screenshotTheme = AppTheme.theme.copyWith(
-  elevatedButtonTheme: ElevatedButtonThemeData(
-    style: ElevatedButton.styleFrom(
-      backgroundColor: AppColors.sageDark,
-      foregroundColor: Colors.white,
-      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 32),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      textStyle: const TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
-        fontFamily: 'Roboto',
-      ),
-    ),
-  ),
-);
-
 const _outputDir = 'screenshots';
-const _size = Size(1080, 1920); // format portrait standard Play Store
+const _logicalSize = Size(360, 640);
+const _pixelRatio = 3.0;
+
+/// "Maintenant" pour toutes les captures : des dates stables d'une
+/// génération à l'autre (un mardi matin).
+final _now = DateTime(2026, 3, 10, 9, 41);
 
 final _boundaryKey = GlobalKey();
 
@@ -78,36 +76,252 @@ Future<void> _loadRealFonts() async {
   await iconLoader.load();
 }
 
-Future<void> _pumpScreen(WidgetTester tester, Widget screen) async {
-  await tester.pumpWidget(RepaintBoundary(
-    key: _boundaryKey,
-    child: MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: _screenshotTheme,
-      home: screen,
-    ),
-  ));
-  // `pumpAndSettle` ne se termine jamais tant qu'un CircularProgressIndicator
-  // indéterminé est affiché (écran en cours de chargement asynchrone) — voir
-  // test/widget/test_helpers.dart pour la même astuce dans les tests.
-  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 300));
+/// Un jeu de services autonome par série de captures : base en mémoire,
+/// horloge figée (avançable), aucune vraie notification ni vibration.
+class _Scene {
+  _Scene()
+      : repository = RoutineRepository(helper: DatabaseHelper.forTesting()),
+        settings = SettingsController.inMemory();
+
+  final RoutineRepository repository;
+  final SettingsController settings;
+  final ActiveRunStore activeRunStore = ActiveRunStore();
+  DateTime clock = _now;
+
+  late final AppServices services = AppServices(
+    repository: repository,
+    activeRunStore: activeRunStore,
+    settings: settings,
+    reminders: FakeReminderScheduler(),
+    screenAwake: FakeScreenAwake(),
+    feedback: FakeFeedbackPlayer(),
+    clock: () => clock,
+  );
 }
 
-Future<void> _capture(WidgetTester tester, String name) async {
-  final boundary =
-      _boundaryKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-  // Le vrai I/O fichier doit lui aussi rester DANS runAsync : comme pour
-  // sqflite_common_ffi, un `await` "nu" en dehors ne se résout jamais sous
-  // `flutter test` (voir test/widget/test_helpers.dart).
+class _Shooter {
+  _Shooter(this.tester,
+      {required this.locale, required this.theme, this.subdir});
+
+  final WidgetTester tester;
+  final Locale locale;
+  final ThemeData theme;
+  final String? subdir;
+
+  /// Attend la fin des requêtes sqflite (voir test/widget/test_helpers.dart
+  /// pour le pourquoi de `runAsync` et l'interdiction de `pumpAndSettle`).
+  Future<void> settle() async {
+    for (var round = 0; round < 6; round++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 80)),
+      );
+      await tester.pump();
+    }
+    // Laisse finir transitions de page et ondulations d'appui.
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  Future<void> show(Widget screen) async {
+    // Une clé neuve à chaque écran : sans elle, Flutter réutiliserait l'état
+    // de l'écran précédent quand deux captures se suivent sur le même type.
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: _boundaryKey,
+        child: MaterialApp(
+          key: UniqueKey(),
+          debugShowCheckedModeBanner: false,
+          theme: theme,
+          locale: locale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: screen,
+        ),
+      ),
+    );
+    await settle();
+  }
+
+  Future<void> capture(String name) async {
+    final boundary = _boundaryKey.currentContext!.findRenderObject()!
+        as RenderRepaintBoundary;
+    final dir = subdir == null ? _outputDir : '$_outputDir/$subdir';
+    // Le vrai I/O fichier doit lui aussi rester DANS runAsync : comme pour
+    // sqflite_common_ffi, un `await` "nu" en dehors ne se résout jamais sous
+    // `flutter test`.
+    await tester.runAsync(() async {
+      Directory(dir).createSync(recursive: true);
+      final image = await boundary.toImage(pixelRatio: _pixelRatio);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      await File('$dir/$name.png').writeAsBytes(byteData!.buffer.asUint8List());
+    });
+    // ignore: avoid_print
+    print('Écrit $dir/$name.png');
+  }
+}
+
+/// Remplit une base de démonstration : les routines d'exemple (avec un
+/// rappel sur la première), et un historique crédible sur quelques jours.
+Future<List<Routine>> _populate(
+  WidgetTester tester,
+  _Scene scene,
+  String languageCode,
+) async {
+  final repository = scene.repository;
   await tester.runAsync(() async {
-    final image = await boundary.toImage(pixelRatio: 1.0);
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-    await File('$_outputDir/$name.png').writeAsBytes(byteData!.buffer.asUint8List());
+    await insertDemoRoutines(repository, languageCode: languageCode);
+    final routines = await repository.getAllRoutines();
+    await repository.updateRoutine(
+      routines[0].copyWith(
+        reminder: RoutineReminder(
+          minutesOfDay: 7 * 60 + 30,
+          weekdays: const {1, 2, 3, 4, 5},
+        ),
+      ),
+    );
+    await repository.updateRoutine(
+      routines[1].copyWith(
+        reminder: RoutineReminder.everyDay(hour: 21, minute: 30),
+      ),
+    );
   });
-  // ignore: avoid_print
-  print('Écrit $_outputDir/$name.png');
+  return (await tester.runAsync(repository.getAllRoutines))!;
+}
+
+Future<void> _addHistory(
+  WidgetTester tester,
+  _Scene scene,
+  List<Routine> routines,
+) async {
+  final morning = routines[0];
+  final evening = routines[1];
+  final leaving = routines[2];
+
+  // (jours avant "maintenant", heure, minute, routine, statut, secondes actives)
+  final entries = <(int, int, int, Routine, RunStatus, int)>[
+    (6, 7, 42, morning, RunStatus.completed, 11 * 60),
+    (5, 7, 38, morning, RunStatus.completed, 9 * 60),
+    (5, 21, 50, evening, RunStatus.completed, 16 * 60),
+    (3, 8, 5, leaving, RunStatus.completed, 3 * 60),
+    (2, 7, 40, morning, RunStatus.completed, 10 * 60),
+    (1, 7, 51, morning, RunStatus.completed, 12 * 60),
+    (1, 22, 10, evening, RunStatus.interrupted, 6 * 60),
+    (0, 7, 44, morning, RunStatus.completed, 10 * 60),
+    (0, 8, 12, leaving, RunStatus.completed, 2 * 60),
+  ];
+
+  await tester.runAsync(() async {
+    for (final (daysAgo, hour, minute, routine, status, active) in entries) {
+      final end =
+          DateTime(_now.year, _now.month, _now.day - daysAgo, hour, minute);
+      await scene.repository.insertRunAndCheckBadge(RoutineRun(
+        routineId: routine.id!,
+        routineName: routine.name,
+        startedAt: end.subtract(Duration(seconds: active)),
+        endedAt: end,
+        status: status,
+        activeSeconds: active,
+      ));
+    }
+  });
+}
+
+Future<void> _shootSeries(
+  WidgetTester tester, {
+  required Locale locale,
+  required ThemeData theme,
+  String? subdir,
+  bool full = true,
+}) async {
+  // ignore: invalid_use_of_visible_for_testing_member
+  SharedPreferences.setMockInitialValues({});
+  final l = lookupAppLocalizations(locale);
+  final shooter =
+      _Shooter(tester, locale: locale, theme: theme, subdir: subdir);
+  final scene = _Scene();
+  final routines = await _populate(tester, scene, locale.languageCode);
+  final morning = routines[0];
+  final evening = routines[1];
+
+  // 1. Accueil : les routines d'exemple, avec leurs rappels.
+  await shooter.show(HomeScreen(services: scene.services));
+  await shooter.capture('home_screen');
+
+  // 2. Lecture d'une routine : étape 2/4, minuteur en cours.
+  await shooter.show(
+    RoutinePlayerScreen(routine: morning, services: scene.services),
+  );
+  await tester.tap(find.text(l.playerNext));
+  await tester.pump();
+  scene.clock = scene.clock.add(const Duration(seconds: 22));
+  await shooter.settle();
+  // L'anneau glisse vers sa nouvelle valeur en une seconde.
+  await tester.pump(const Duration(seconds: 2));
+  await shooter.capture('player_screen');
+
+  if (!full) return;
+
+  // 3. Accueil avec la bannière "En pause".
+  await tester.runAsync(
+    () => scene.activeRunStore.save(ActiveRunState(
+      routineId: evening.id!,
+      routineName: evening.name,
+      stepIndex: 1,
+      startedAt: _now,
+    )),
+  );
+  await shooter.show(HomeScreen(services: scene.services));
+  await shooter.capture('paused_banner');
+  await tester.runAsync(scene.activeRunStore.clear);
+
+  // 4. Éditeur : étapes, durées, et le rappel plus bas.
+  await shooter.show(
+    RoutineEditorScreen(services: scene.services, existingRoutine: evening),
+  );
+  await shooter.capture('editor_screen');
+
+  // 5. Historique, mélange complété/interrompu — même style neutre pour
+  // les deux, aucune couleur de jugement.
+  await _addHistory(tester, scene, routines);
+  await shooter.show(
+    HistoryScreen(repository: scene.repository, clock: () => _now),
+  );
+  await shooter.capture('history_screen');
+
+  // 6. Badges — mélange débloqué/à venir.
+  await shooter.show(BadgesScreen(repository: scene.repository));
+  await shooter.capture('badges_screen');
+
+  // 7. Réglages.
+  await shooter.show(SettingsScreen(services: scene.services));
+  await shooter.capture('settings_screen');
+
+  // 8. Fin de routine avec un badge débloqué : une base neuve, pour que ce
+  // passage soit le tout premier complété.
+  final fresh = _Scene();
+  final freshRoutines = await _populate(tester, fresh, locale.languageCode);
+  final leaving = freshRoutines[2];
+  await shooter.show(
+    RoutinePlayerScreen(routine: leaving, services: fresh.services),
+  );
+  for (var i = 0; i < leaving.steps.length - 1; i++) {
+    await tester.tap(find.text(l.playerNext));
+    await tester.pump();
+    fresh.clock = fresh.clock.add(const Duration(seconds: 35));
+    await shooter.settle();
+  }
+  await tester.tap(find.text(l.playerFinish));
+  await tester.pump();
+  for (var round = 0; round < 6; round++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 80)),
+    );
+    await tester.pump();
+  }
+  // Confettis en plein vol plutôt qu'au tout début ou une fois retombés.
+  for (var frame = 0; frame < 40; frame++) {
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+  await shooter.capture('finished_screen');
 }
 
 void main() {
@@ -118,108 +332,39 @@ void main() {
   testWidgets('génère les captures d\'écran Play Store', (tester) async {
     await _loadRealFonts();
 
-    tester.view.physicalSize = _size;
-    tester.view.devicePixelRatio = 1.0;
+    // flutter_test remplace par défaut les ombres par un trait noir plein
+    // (rendu déterministe pour les tests golden) : le bouton "Nouvelle
+    // routine" apparaissait cerclé de noir, ce qui n'existe pas sur un vrai
+    // appareil. On rétablit les vraies ombres le temps des captures ;
+    // flutter_test vérifie que la valeur d'origine est revenue à la fin du
+    // corps du test (avant les tearDown), d'où le try/finally.
+    debugDisableShadows = false;
+
+    tester.view.physicalSize = _logicalSize * _pixelRatio;
+    tester.view.devicePixelRatio = _pixelRatio;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    Directory(_outputDir).createSync(recursive: true);
-
-    final repository = RoutineRepository(helper: DatabaseHelper.forTesting());
-    // ignore: invalid_use_of_visible_for_testing_member
-    SharedPreferences.setMockInitialValues({});
-    await tester.runAsync(() => seedDemoRoutinesIfNeeded(repository));
-    final routines = (await tester.runAsync(() => repository.getAllRoutines()))!;
-
-    // 1. Accueil avec les 3 routines de démo.
-    await _pumpScreen(
-      tester,
-      HomeScreen(
-        repository: repository,
-        activeRunStore: ActiveRunStore(),
-      ),
-    );
-    await _capture(tester, 'home_screen');
-
-    // 2. Lecture d'une routine, en cours (étape 2/4, avec minuteur).
-    final morningRoutine = routines.firstWhere((r) => r.name == 'Routine du matin');
-    await _pumpScreen(
-      tester,
-      RoutinePlayerScreen(
-        routine: morningRoutine,
-        repository: repository,
-        activeRunStore: ActiveRunStore(),
-      ),
-    );
-    await tester.tap(find.text('Étape suivante'));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
-    await tester.pump();
-    // Attend la fin complète de l'animation de ripple Material du tap
-    // précédent (sinon elle apparaît encore, mi-fondue, sur la capture).
-    await tester.pump(const Duration(seconds: 1));
-    await _capture(tester, 'player_screen');
-
-    // 3. Accueil avec la bannière "En pause".
-    final eveningRoutine = routines.firstWhere((r) => r.name == 'Routine du soir');
-    final pausedStore = ActiveRunStore();
-    await tester.runAsync(() => pausedStore.save(ActiveRunState(
-          routineId: eveningRoutine.id!,
-          routineName: eveningRoutine.name,
-          stepIndex: 1,
-          startedAt: DateTime.now(),
-        )));
-    await _pumpScreen(
-      tester,
-      HomeScreen(
-        repository: repository,
-        activeRunStore: pausedStore,
-      ),
-    );
-    await _capture(tester, 'paused_banner');
-
-    // 4. Historique, mélange complété/interrompu — même style neutre pour
-    // les deux, aucune couleur de jugement.
-    final now = DateTime.now();
-    await tester.runAsync(() async {
-      await repository.insertRun(RoutineRun(
-        routineId: morningRoutine.id!,
-        routineName: 'Routine du matin',
-        startedAt: now.subtract(const Duration(days: 2, hours: 1)),
-        endedAt: now.subtract(const Duration(days: 2)),
-        status: RunStatus.completed,
-      ));
-      await repository.insertRun(RoutineRun(
-        routineId: eveningRoutine.id!,
-        routineName: 'Routine du soir',
-        startedAt: now.subtract(const Duration(days: 1, hours: 1)),
-        endedAt: now.subtract(const Duration(days: 1)),
-        status: RunStatus.interrupted,
-      ));
-      await repository.insertRun(RoutineRun(
-        routineId: morningRoutine.id!,
-        routineName: 'Routine du matin',
-        startedAt: now.subtract(const Duration(hours: 2)),
-        endedAt: now.subtract(const Duration(hours: 1, minutes: 55)),
-        status: RunStatus.completed,
-      ));
-    });
-    await _pumpScreen(tester, HistoryScreen(repository: repository));
-    await _capture(tester, 'history_screen');
-
-    // 5. Badges — mélange débloqué/à débloquer, pour montrer la collection
-    // qui grandit sans spoiler tout le catalogue.
-    await tester.runAsync(() async {
-      for (var i = 0; i < 5; i++) {
-        await repository.insertRunAndCheckBadge(RoutineRun(
-          routineId: morningRoutine.id!,
-          routineName: 'Routine du matin',
-          startedAt: now.subtract(Duration(days: 5 - i)),
-          endedAt: now.subtract(Duration(days: 5 - i)).add(const Duration(minutes: 5)),
-          status: RunStatus.completed,
-        ));
-      }
-    });
-    await _pumpScreen(tester, BadgesScreen(repository: repository));
-    await _capture(tester, 'badges_screen');
+    try {
+      await _shootSeries(
+        tester,
+        locale: const Locale('fr'),
+        theme: AppTheme.light,
+      );
+      await _shootSeries(
+        tester,
+        locale: const Locale('fr'),
+        theme: AppTheme.dark,
+        subdir: 'dark',
+      );
+      await _shootSeries(
+        tester,
+        locale: const Locale('en'),
+        theme: AppTheme.light,
+        subdir: 'en',
+      );
+    } finally {
+      debugDisableShadows = true;
+    }
   });
 }

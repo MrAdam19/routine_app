@@ -1,6 +1,8 @@
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
+import 'routine_templates.dart';
+
 /// Ouvre une base SQLite locale unique pour l'app. Aucune donnée ne quitte
 /// l'appareil — voir le principe "pas de compte obligatoire" de la spec.
 class DatabaseHelper {
@@ -17,14 +19,23 @@ class DatabaseHelper {
   factory DatabaseHelper.forTestingAtPath(String path) => DatabaseHelper._(path);
 
   static const _dbName = 'routine_app.db';
-  static const _dbVersion = 2;
+  static const _dbVersion = 3;
 
   final String? _dbPath;
-  Database? _db;
 
-  Future<Database> get database async {
-    _db ??= await _open();
-    return _db!;
+  Future<Database>? _opening;
+
+  /// Mémorise le *futur* d'ouverture, pas seulement son résultat : deux
+  /// appels lancés avant la fin de la première ouverture (accueil +
+  /// synchronisation des rappels au démarrage, par exemple) partagent ainsi
+  /// la même connexion au lieu d'en ouvrir deux.
+  Future<Database> get database => _opening ??= _open();
+
+  /// Ferme la connexion (tests de migration uniquement).
+  Future<void> close() async {
+    final opening = _opening;
+    _opening = null;
+    if (opening != null) await (await opening).close();
   }
 
   Future<Database> _open() async {
@@ -43,7 +54,11 @@ class DatabaseHelper {
           CREATE TABLE routines (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
-            is_demo INTEGER NOT NULL DEFAULT 0
+            is_demo INTEGER NOT NULL DEFAULT 0,
+            order_index INTEGER NOT NULL DEFAULT 0,
+            icon_code_point INTEGER,
+            reminder_minutes INTEGER,
+            reminder_days INTEGER NOT NULL DEFAULT 0
           )
         ''');
         await db.execute('''
@@ -64,7 +79,8 @@ class DatabaseHelper {
             routine_name TEXT NOT NULL,
             started_at TEXT NOT NULL,
             ended_at TEXT NOT NULL,
-            status TEXT NOT NULL
+            status TEXT NOT NULL,
+            active_seconds INTEGER
           )
         ''');
         await db.execute('''
@@ -87,10 +103,50 @@ class DatabaseHelper {
             )
           ''');
         }
+        if (oldVersion < 3) {
+          // Ordre choisi par l'utilisateur, icône de routine, rappel
+          // hebdomadaire, et durée réellement active d'un passage.
+          await db.execute(
+            'ALTER TABLE routines ADD COLUMN order_index INTEGER NOT NULL DEFAULT 0',
+          );
+          await db.execute(
+            'ALTER TABLE routines ADD COLUMN icon_code_point INTEGER',
+          );
+          await db.execute(
+            'ALTER TABLE routines ADD COLUMN reminder_minutes INTEGER',
+          );
+          await db.execute(
+            'ALTER TABLE routines ADD COLUMN reminder_days INTEGER NOT NULL DEFAULT 0',
+          );
+          // Conserve l'ordre d'affichage d'avant (par id croissant).
+          await db.execute('UPDATE routines SET order_index = id');
+          await db.execute(
+            'ALTER TABLE routine_runs ADD COLUMN active_seconds INTEGER',
+          );
+          await _giveIconsToExistingDemoRoutines(db);
+        }
       },
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
     );
+  }
+
+  /// Les routines d'exemple installées avant que les routines aient une
+  /// icône la reçoivent ici, pour que l'accueil d'un utilisateur existant
+  /// ressemble à celui d'une installation neuve. Ne touche qu'aux routines
+  /// encore marquées "démo", sans icône, et portant toujours le nom
+  /// d'origine — une routine renommée est devenue la sienne : on n'y touche
+  /// pas.
+  static Future<void> _giveIconsToExistingDemoRoutines(Database db) async {
+    for (final key in kDemoTemplateKeys) {
+      final template = templateByKey(key);
+      await db.update(
+        'routines',
+        {'icon_code_point': template.icon.codePoint},
+        where: 'is_demo = 1 AND icon_code_point IS NULL AND name IN (?, ?)',
+        whereArgs: [template.fr, template.en],
+      );
+    }
   }
 }

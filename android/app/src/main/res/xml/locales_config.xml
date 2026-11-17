@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Langues proposées dans Paramètres Android > Applis > Mes routines >
+     Langue (Android 13+). À garder aligné sur kSupportedLocales (lib/app.dart). -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="fr"/>
+    <locale android:name="en"/>
+</locale-config>

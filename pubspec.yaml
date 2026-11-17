@@ -4,7 +4,7 @@ description: >
   personnes TDAH et/ou autistes qui ont du mal avec l'initiative ou la
   surcharge de choix.
 publish_to: 'none'
-version: 0.1.1+2
+version: 0.2.0+3
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -28,6 +28,24 @@ dependencies:
   # chaque routine terminée) — voir routine_player_screen.dart.
   confetti: ^0.8.0
 
+  # Rappels programmés, 100 % locaux (aucun serveur de push). Épinglé sur
+  # la série 22.x : la 23.x exige compileSdk 37 + AGP 9.1.1, au-delà de ce
+  # que fournit le SDK Flutter utilisé ici (compileSdk 36).
+  flutter_local_notifications: ^22.3.3
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
+
+  # Garde l'écran allumé pendant qu'une routine est en cours.
+  wakelock_plus: ^1.8.2
+
+  # Joue les deux petits carillons de assets/sounds/.
+  audioplayers: ^6.8.1
+
+  # Traductions (français + anglais) — voir lib/l10n/*.arb.
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -45,6 +63,12 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  generate: true
+
+  # Carillons de fin de minuteur / fin de routine, synthétisés par
+  # tool/sounds/generate_sounds.py (aucun fichier audio tiers).
+  assets:
+    - assets/sounds/
 
 flutter_launcher_icons:
   android: true

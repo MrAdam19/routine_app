@@ -1,6 +1,6 @@
 # Politique de confidentialité — Mes routines
 
-_Dernière mise à jour : 1 août 2026_
+_Dernière mise à jour : 16 novembre 2026_
 
 ## Aucune donnée personnelle collectée
 
@@ -18,11 +18,25 @@ jamais eu accès.
 
 ## Autorisations
 
-L'application ne demande aucune autorisation particulière (pas d'accès
-à la caméra, aux contacts, à la localisation, au stockage externe, etc.).
-Les seuls retours sensoriels utilisés (vibration légère et son bref
-entre les étapes) passent par les API standard du système et ne
-nécessitent pas d'autorisation dédiée.
+L'application ne demande aucun accès à la caméra, aux contacts, à la
+localisation, au micro ni au stockage externe.
+
+- **Notifications** : uniquement si vous activez un rappel sur une
+  routine, et seulement à ce moment-là (jamais au lancement). Les
+  rappels sont des notifications **locales**, programmées sur
+  l'appareil lui-même : aucun service de notifications à distance
+  (« push ») n'est utilisé, aucune donnée n'est envoyée pour les
+  déclencher. Vous pouvez refuser ou retirer cette autorisation à tout
+  moment ; le reste de l'application fonctionne normalement sans elle.
+- **Démarrage de l'appareil** : permet de reprogrammer vos rappels
+  après un redémarrage du téléphone. Aucune autre action n'est
+  effectuée à ce moment-là.
+- **Vibration** : retours discrets entre les étapes et à la fin d'un
+  minuteur (désactivables dans les réglages de l'application).
+
+Pendant qu'une routine est affichée, l'écran peut être maintenu allumé
+(réglage désactivable) : cela passe par une option standard de
+l'affichage et ne nécessite aucune autorisation.
 
 ## Enfants
 

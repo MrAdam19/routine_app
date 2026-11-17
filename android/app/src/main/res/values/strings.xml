@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nom par défaut (français), utilisé pour toute langue sans traduction
+     dédiée — comme l'interface de l'app (voir kSupportedLocales). -->
+<resources>
+    <string name="app_name">Mes routines</string>
+</resources>

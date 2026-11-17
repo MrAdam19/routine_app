@@ -12,16 +12,30 @@ class RoutineRepository {
 
   final DatabaseHelper _helper;
 
+  /// Toutes les routines dans l'ordre choisi par l'utilisateur, avec leurs
+  /// étapes. Deux requêtes en tout, quel que soit le nombre de routines.
   Future<List<Routine>> getAllRoutines() async {
     final db = await _helper.database;
-    final routineMaps = await db.query('routines', orderBy: 'id ASC');
+    final routineMaps =
+        await db.query('routines', orderBy: 'order_index ASC, id ASC');
+    final stepMaps = await db.query(
+      'routine_steps',
+      orderBy: 'routine_id ASC, order_index ASC',
+    );
 
-    final routines = <Routine>[];
-    for (final routineMap in routineMaps) {
-      final steps = await _stepsForRoutine(db, routineMap['id'] as int);
-      routines.add(Routine.fromMap(routineMap, steps: steps));
+    final stepsByRoutine = <int, List<RoutineStep>>{};
+    for (final stepMap in stepMaps) {
+      final step = RoutineStep.fromMap(stepMap);
+      stepsByRoutine.putIfAbsent(step.routineId, () => []).add(step);
     }
-    return routines;
+
+    return [
+      for (final routineMap in routineMaps)
+        Routine.fromMap(
+          routineMap,
+          steps: stepsByRoutine[routineMap['id'] as int] ?? const [],
+        ),
+    ];
   }
 
   Future<Routine?> getRoutine(int id) async {
@@ -38,7 +52,10 @@ class RoutineRepository {
     return Sqflite.firstIntValue(result) ?? 0;
   }
 
-  Future<List<RoutineStep>> _stepsForRoutine(Database db, int routineId) async {
+  Future<List<RoutineStep>> _stepsForRoutine(
+    DatabaseExecutor db,
+    int routineId,
+  ) async {
     final stepMaps = await db.query(
       'routine_steps',
       where: 'routine_id = ?',
@@ -48,22 +65,29 @@ class RoutineRepository {
     return stepMaps.map(RoutineStep.fromMap).toList();
   }
 
-  /// Insère une routine avec ses étapes (transaction unique).
+  /// Insère une routine avec ses étapes (transaction unique). La nouvelle
+  /// routine se place toujours en fin de liste, quel que soit son
+  /// `orderIndex` d'entrée.
   Future<int> createRoutine(Routine routine) async {
     final db = await _helper.database;
     return db.transaction((txn) async {
-      final routineId = await txn.insert('routines', routine.toMap()..remove('id'));
-      for (final step in routine.steps) {
-        await txn.insert(
-          'routine_steps',
-          step.copyWith(routineId: routineId).toMap()..remove('id'),
-        );
-      }
+      final maxResult = await txn.rawQuery(
+        'SELECT COALESCE(MAX(order_index), -1) + 1 AS next FROM routines',
+      );
+      final nextOrder = Sqflite.firstIntValue(maxResult) ?? 0;
+
+      final routineId = await txn.insert(
+        'routines',
+        routine.copyWith(orderIndex: nextOrder).toMap()..remove('id'),
+      );
+      await _insertSteps(txn, routineId, routine.steps);
       return routineId;
     });
   }
 
-  /// Remplace le nom et l'intégralité des étapes d'une routine existante.
+  /// Remplace le nom, l'icône, le rappel et l'intégralité des étapes d'une
+  /// routine existante. Sa position dans la liste n'est pas touchée — voir
+  /// [reorderRoutines].
   Future<void> updateRoutine(Routine routine) async {
     final db = await _helper.database;
     final routineId = routine.id;
@@ -73,18 +97,43 @@ class RoutineRepository {
     await db.transaction((txn) async {
       await txn.update(
         'routines',
-        routine.toMap()..remove('id'),
+        routine.toMap()
+          ..remove('id')
+          ..remove('order_index'),
         where: 'id = ?',
         whereArgs: [routineId],
       );
-      await txn.delete('routine_steps', where: 'routine_id = ?', whereArgs: [routineId]);
-      for (final step in routine.steps) {
-        await txn.insert(
-          'routine_steps',
-          step.copyWith(routineId: routineId).toMap()..remove('id'),
-        );
-      }
+      await txn.delete(
+        'routine_steps',
+        where: 'routine_id = ?',
+        whereArgs: [routineId],
+      );
+      await _insertSteps(txn, routineId, routine.steps);
     });
+  }
+
+  /// Insère les étapes dans l'ordre de leur `orderIndex` (à égalité : dans
+  /// l'ordre de la liste), puis renumérote 0, 1, 2… — deux étapes ne peuvent
+  /// ainsi jamais se retrouver avec le même rang en base, même si l'appelant
+  /// a fourni des index incohérents ou à trous.
+  Future<void> _insertSteps(
+    Transaction txn,
+    int routineId,
+    List<RoutineStep> steps,
+  ) async {
+    final positions = List<int>.generate(steps.length, (i) => i)
+      ..sort((a, b) {
+        final byOrder = steps[a].orderIndex.compareTo(steps[b].orderIndex);
+        return byOrder != 0 ? byOrder : a.compareTo(b);
+      });
+    for (var rank = 0; rank < positions.length; rank++) {
+      final step = steps[positions[rank]];
+      await txn.insert(
+        'routine_steps',
+        step.copyWith(routineId: routineId, orderIndex: rank).toMap()
+          ..remove('id'),
+      );
+    }
   }
 
   Future<void> deleteRoutine(int routineId) async {
@@ -92,16 +141,49 @@ class RoutineRepository {
     await db.delete('routines', where: 'id = ?', whereArgs: [routineId]);
   }
 
+  /// Enregistre l'ordre d'affichage : [routineIdsInOrder] liste les ids du
+  /// premier au dernier.
+  Future<void> reorderRoutines(List<int> routineIdsInOrder) async {
+    final db = await _helper.database;
+    await db.transaction((txn) async {
+      for (var i = 0; i < routineIdsInOrder.length; i++) {
+        await txn.update(
+          'routines',
+          {'order_index': i},
+          where: 'id = ?',
+          whereArgs: [routineIdsInOrder[i]],
+        );
+      }
+    });
+  }
+
+  /// Copie une routine et ses étapes sous [newName], en fin de liste. Le
+  /// rappel n'est volontairement pas copié : deux notifications identiques
+  /// à la même heure n'aideraient personne.
+  Future<int> duplicateRoutine(int routineId, {required String newName}) async {
+    final source = await getRoutine(routineId);
+    if (source == null) {
+      throw ArgumentError('Routine introuvable : $routineId');
+    }
+    return createRoutine(
+      Routine(
+        name: newName,
+        iconCodePoint: source.iconCodePoint,
+        steps: source.steps,
+      ),
+    );
+  }
+
   Future<int> insertRun(RoutineRun run) async {
     final db = await _helper.database;
     return db.insert('routine_runs', run.toMap()..remove('id'));
   }
 
-  Future<List<RoutineRun>> getHistory({int limit = 100}) async {
+  Future<List<RoutineRun>> getHistory({int limit = 200}) async {
     final db = await _helper.database;
     final maps = await db.query(
       'routine_runs',
-      orderBy: 'ended_at DESC',
+      orderBy: 'ended_at DESC, id DESC',
       limit: limit,
     );
     return maps.map(RoutineRun.fromMap).toList();
@@ -114,6 +196,34 @@ class RoutineRepository {
       [RunStatus.completed.name],
     );
     return Sqflite.firstIntValue(result) ?? 0;
+  }
+
+  /// Totaux pour l'en-tête de l'historique. [now] est injecté pour que la
+  /// fenêtre "7 derniers jours" soit testable.
+  Future<HistoryStats> getStats({DateTime? now}) async {
+    final db = await _helper.database;
+    final reference = now ?? DateTime.now();
+    final weekAgo = reference.subtract(const Duration(days: 7));
+
+    // Les dates sont stockées en ISO 8601 local sans fuseau : l'ordre
+    // lexicographique des chaînes est donc aussi l'ordre chronologique.
+    final result = await db.rawQuery(
+      '''
+      SELECT
+        COUNT(*) AS total,
+        COALESCE(SUM(CASE WHEN ended_at >= ? THEN 1 ELSE 0 END), 0) AS recent,
+        COALESCE(SUM(active_seconds), 0) AS seconds
+      FROM routine_runs
+      WHERE status = ?
+      ''',
+      [weekAgo.toIso8601String(), RunStatus.completed.name],
+    );
+    final row = result.first;
+    return HistoryStats(
+      completedTotal: row['total'] as int? ?? 0,
+      completedLast7Days: row['recent'] as int? ?? 0,
+      activeSecondsTotal: row['seconds'] as int? ?? 0,
+    );
   }
 
   Future<Set<String>> getUnlockedBadgeKeys() async {
@@ -159,7 +269,10 @@ class RoutineRepository {
             !unlockedKeys.contains(badge.key)) {
           await txn.insert('unlocked_badges', {
             'badge_key': badge.key,
-            'unlocked_at': DateTime.now().toIso8601String(),
+            // L'instant où la routine a été terminée, pas celui de
+            // l'écriture : les deux coïncident en pratique, mais seul le
+            // premier a un sens pour l'utilisateur (et se teste).
+            'unlocked_at': run.endedAt.toIso8601String(),
           });
           return badge;
         }

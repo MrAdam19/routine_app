@@ -48,3 +48,6 @@ app.*.map.json
 /android/key.properties
 /android/app/*.jks
 /android/app/*.keystore
+
+# Certificat de l'ancienne clé de téléversement (22/08/2026, révoquée) : inutile au build
+/android/app/upload_certificate.pem
