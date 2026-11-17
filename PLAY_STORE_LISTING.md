@@ -160,3 +160,31 @@ My Routines is a neutral support tool — not a promise to "fix" your
 organisation or "cure" anything. It is simply a hand to make one step
 at a time easier to start.
 
+
+## Notes de version 0.2.0 (500 caractères max par langue)
+
+À coller tel quel dans la Play Console (champ « Notes de version ») ; le
+bloc `<en-US>` ne sert que si la fiche anglaise a été ajoutée.
+
+```
+<fr-FR>
+Nouveautés de la version 0.2.0 :
+• Rappels : choisissez les jours et l'heure de chaque routine
+• Minuteur plus clair : anneau, +1 min, retour à l'étape précédente
+• L'écran reste allumé pendant une routine, carillon doux à la fin d'un minuteur
+• Thème sombre et version anglaise
+• Modèles de routines, icônes, réorganisation et duplication
+• Historique regroupé par jour
+• Nouvel écran Réglages
+</fr-FR>
+<en-US>
+What's new in 0.2.0:
+• Reminders: pick the days and time for each routine
+• Clearer timer: ring, +1 min, back to the previous step
+• Screen stays on during a routine, soft chime when a timer ends
+• Dark theme and English version
+• Routine templates, icons, reordering and duplication
+• History grouped by day
+• New Settings screen
+</en-US>
+```
