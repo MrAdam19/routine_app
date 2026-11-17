@@ -163,11 +163,12 @@ at a time easier to start.
 
 ## Notes de version 0.2.0 (500 caractères max par langue)
 
-À coller tel quel dans la Play Console (champ « Notes de version ») ; le
-bloc `<en-US>` ne sert que si la fiche anglaise a été ajoutée.
+À coller tel quel dans la Play Console (champ « Notes de version »). La
+langue principale de la fiche est le **français canadien** (`fr-CA`), pas
+`fr-FR` ; le bloc `<en-US>` ne sert que si la fiche anglaise a été ajoutée.
 
 ```
-<fr-FR>
+<fr-CA>
 Nouveautés de la version 0.2.0 :
 • Rappels : choisissez les jours et l'heure de chaque routine
 • Minuteur plus clair : anneau, +1 min, retour à l'étape précédente
@@ -176,7 +177,7 @@ Nouveautés de la version 0.2.0 :
 • Modèles de routines, icônes, réorganisation et duplication
 • Historique regroupé par jour
 • Nouvel écran Réglages
-</fr-FR>
+</fr-CA>
 <en-US>
 What's new in 0.2.0:
 • Reminders: pick the days and time for each routine
