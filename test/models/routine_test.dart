@@ -37,5 +37,17 @@ void main() {
       expect(routine.isDemo, isFalse);
       expect(routine.steps, isEmpty);
     });
+
+    test('minuteurs : seules les étapes avec une durée positive comptent', () {
+      const routine = Routine(name: 'Matin', steps: [
+        RoutineStep(routineId: 0, label: 'A', orderIndex: 0, durationSeconds: 60),
+        RoutineStep(routineId: 0, label: 'B', orderIndex: 1),
+        RoutineStep(routineId: 0, label: 'C', orderIndex: 2, durationSeconds: 0),
+        RoutineStep(routineId: 0, label: 'D', orderIndex: 3, durationSeconds: 90),
+      ]);
+      expect(routine.timedStepCount, 2);
+      expect(routine.totalTimedSeconds, 150);
+      expect(const Routine(name: 'Vide').timedStepCount, 0);
+    });
   });
 }

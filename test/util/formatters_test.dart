@@ -46,6 +46,42 @@ void main() {
     });
   });
 
+  group('formatRoutineSummary', () {
+    final fr = lookupAppLocalizations(const Locale('fr'));
+    final en = lookupAppLocalizations(const Locale('en'));
+
+    String summary(AppLocalizations l, int steps, int timed, int seconds) =>
+        formatRoutineSummary(l,
+            stepCount: steps, timedStepCount: timed, timedSeconds: seconds);
+
+    test('sans minuteur : seulement le nombre d\'étapes', () {
+      expect(summary(fr, 4, 0, 0), '4 étapes');
+      expect(summary(fr, 1, 0, 0), '1 étape');
+      expect(summary(fr, 0, 0, 0), 'Aucune étape');
+      expect(summary(en, 4, 0, 0), '4 steps');
+    });
+
+    test('toutes les étapes minutées : la durée de la routine', () {
+      expect(summary(fr, 3, 3, 300), '3 étapes · 5 min');
+      expect(summary(fr, 1, 1, 45), '1 étape · 45 s');
+      expect(summary(en, 3, 3, 300), '3 steps · 5 min');
+    });
+
+    test('une partie seulement : présentée comme la somme des minuteurs', () {
+      // Le cas de la routine du matin d'exemple : 4 étapes, une seule
+      // minutée — "4 étapes · 1 min" laissait croire à une routine d'une
+      // minute.
+      expect(summary(fr, 4, 1, 60), '4 étapes · minuteur : 1 min');
+      expect(summary(fr, 4, 2, 150), '4 étapes · minuteurs : 2 min 30 s');
+      expect(summary(en, 4, 1, 60), '4 steps · timer: 1 min');
+      expect(summary(en, 4, 2, 150), '4 steps · timers: 2 min 30 s');
+    });
+
+    test('des minuteurs à zéro ne s\'affichent pas', () {
+      expect(summary(fr, 2, 1, 0), '2 étapes');
+    });
+  });
+
   group('formatReminderSummary', () {
     Future<String> summarize(
       WidgetTester tester,

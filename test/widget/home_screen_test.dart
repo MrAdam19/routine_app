@@ -64,8 +64,9 @@ void main() {
     expect(find.text('1 étape'), findsOneWidget);
   });
 
-  testWidgets('le résumé d\'une carte additionne les minuteurs des étapes',
-      (tester) async {
+  testWidgets(
+      'le résumé d\'une carte ne donne les minuteurs que pour ce qu\'ils sont '
+      'quand certaines étapes n\'ont pas de limite', (tester) async {
     await create(
       tester,
       const Routine(name: 'Soir', steps: [
@@ -77,7 +78,24 @@ void main() {
 
     await pumpHome(tester);
 
-    expect(find.text('3 étapes · 3 min'), findsOneWidget);
+    // Pas "3 étapes · 3 min" : l'étape B prend le temps qu'elle prend.
+    expect(find.text('3 étapes · minuteurs : 3 min'), findsOneWidget);
+  });
+
+  testWidgets(
+      'le résumé d\'une carte donne la durée de la routine quand toutes ses '
+      'étapes ont un minuteur', (tester) async {
+    await create(
+      tester,
+      const Routine(name: 'Soir', steps: [
+        RoutineStep(routineId: 0, label: 'A', orderIndex: 0, durationSeconds: 60),
+        RoutineStep(routineId: 0, label: 'B', orderIndex: 1, durationSeconds: 120),
+      ]),
+    );
+
+    await pumpHome(tester);
+
+    expect(find.text('2 étapes · 3 min'), findsOneWidget);
   });
 
   testWidgets('une carte indique le rappel de sa routine', (tester) async {

@@ -20,6 +20,27 @@ String formatDurationShort(int seconds) {
   return '$minutes min $rest s';
 }
 
+/// Résumé d'une routine (carte de l'accueil, en-tête de l'éditeur).
+///
+/// - aucune étape minutée : "4 étapes" ;
+/// - toutes les étapes minutées : "4 étapes · 5 min", la durée prévue de la
+///   routine ;
+/// - seulement certaines : "4 étapes · minuteur : 1 min". Un "1 min" nu
+///   laisserait croire que toute la routine tient en une minute, alors que
+///   les étapes sans limite prennent le temps qu'elles prennent.
+String formatRoutineSummary(
+  AppLocalizations l, {
+  required int stepCount,
+  required int timedStepCount,
+  required int timedSeconds,
+}) {
+  final steps = l.stepCount(stepCount);
+  if (timedStepCount <= 0 || timedSeconds <= 0) return steps;
+  final duration = formatDurationShort(timedSeconds);
+  if (timedStepCount >= stepCount) return '$steps · $duration';
+  return '$steps · ${l.routineTimersTotal(timedStepCount, duration)}';
+}
+
 /// Décompte d'un minuteur : "0:45", "12:03", "1:02:03".
 String formatCountdown(int seconds) {
   final safe = seconds < 0 ? 0 : seconds;

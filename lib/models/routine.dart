@@ -31,9 +31,10 @@ class Routine {
     this.steps = const [],
   });
 
-  /// Somme des minuteurs des étapes qui en ont un. Ce n'est pas une
-  /// "durée de la routine" : les étapes sans limite prennent le temps
-  /// qu'elles prennent.
+  /// Somme des minuteurs des étapes qui en ont un. Ce n'est la "durée de la
+  /// routine" que si toutes ses étapes en ont un ([timedStepCount] égal au
+  /// nombre d'étapes) : les étapes sans limite prennent le temps qu'elles
+  /// prennent.
   int get totalTimedSeconds {
     var total = 0;
     for (final step in steps) {
@@ -41,6 +42,9 @@ class Routine {
     }
     return total;
   }
+
+  /// Nombre d'étapes qui ont un minuteur.
+  int get timedStepCount => steps.where((s) => s.hasTimer).length;
 
   Routine copyWith({
     int? id,

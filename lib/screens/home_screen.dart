@@ -465,10 +465,12 @@ class _RoutineCard extends StatelessWidget {
     final theme = Theme.of(context);
     final reminder = routine.reminder;
 
-    final timed = routine.totalTimedSeconds;
-    final summary = timed > 0
-        ? '${l.stepCount(routine.steps.length)} · ${formatDurationShort(timed)}'
-        : l.stepCount(routine.steps.length);
+    final summary = formatRoutineSummary(
+      l,
+      stepCount: routine.steps.length,
+      timedStepCount: routine.timedStepCount,
+      timedSeconds: routine.totalTimedSeconds,
+    );
 
     return Card(
       clipBehavior: Clip.antiAlias,

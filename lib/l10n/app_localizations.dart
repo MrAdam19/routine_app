@@ -134,6 +134,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{Aucune étape} =1{1 étape} other{{count} étapes}}'**
   String stepCount(int count);
 
+  /// Après le nombre d'étapes, quand seules certaines étapes ont un minuteur : somme de ces minuteurs (count = nombre d'étapes minutées). Ne pas présenter comme la durée de la routine.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{minuteur : {duration}} other{minuteurs : {duration}}}'**
+  String routineTimersTotal(int count, String duration);
+
   /// No description provided for @dayToday.
   ///
   /// In fr, this message translates to:

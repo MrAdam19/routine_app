@@ -114,7 +114,7 @@ void main() {
       expect(find.text('Pyjama'), findsOneWidget);
       expect(find.text('2 min'), findsOneWidget); // durée de la 1re étape
       expect(find.text('Pas de limite'), findsOneWidget); // la 2de
-      expect(find.text('2 étapes · 2 min'), findsOneWidget);
+      expect(find.text('2 étapes · minuteur : 2 min'), findsOneWidget);
       // Les modèles ne sont proposés que pour une nouvelle routine.
       expect(find.text('Partir d\'un modèle'), findsNothing);
     });

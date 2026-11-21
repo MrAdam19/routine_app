@@ -36,6 +36,17 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String routineTimersTotal(int count, String duration) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'minuteurs : $duration',
+      one: 'minuteur : $duration',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get dayToday => 'Aujourd\'hui';
 
   @override

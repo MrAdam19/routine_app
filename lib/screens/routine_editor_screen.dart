@@ -347,12 +347,20 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
         .where((s) => s.labelController.text.trim().isNotEmpty)
         .toList();
     var timedSeconds = 0;
+    var timedStepCount = 0;
     for (final step in filledSteps) {
-      timedSeconds += step.durationSeconds ?? 0;
+      final duration = step.durationSeconds ?? 0;
+      if (duration > 0) {
+        timedSeconds += duration;
+        timedStepCount++;
+      }
     }
-    final summary = timedSeconds > 0
-        ? '${l.stepCount(filledSteps.length)} · ${formatDurationShort(timedSeconds)}'
-        : l.stepCount(filledSteps.length);
+    final summary = formatRoutineSummary(
+      l,
+      stepCount: filledSteps.length,
+      timedStepCount: timedStepCount,
+      timedSeconds: timedSeconds,
+    );
 
     return PopScope(
       canPop: !_hasChanges || _saving,
