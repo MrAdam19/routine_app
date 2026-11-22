@@ -189,3 +189,35 @@ What's new in 0.2.0:
 • New Settings screen
 </en-US>
 ```
+
+
+## Notes de version 0.2.1 (500 caractères max par langue)
+
+Les testeurs du test fermé passent directement de 0.1.1 à 0.2.1 : les notes
+reprennent donc tout ce qui est nouveau depuis 0.1.1, plus la correction de
+0.2.1 (dernière ligne). Même texte pour les tests internes et fermés.
+
+```
+<fr-CA>
+Nouveautés de la version 0.2.1 :
+• Rappels : choisissez les jours et l'heure de chaque routine
+• Minuteur plus clair : anneau, +1 min, retour à l'étape précédente
+• L'écran reste allumé pendant une routine, carillon doux à la fin d'un minuteur
+• Thème sombre et version anglaise
+• Modèles de routines, icônes, réorganisation et duplication
+• Historique regroupé par jour
+• Nouvel écran Réglages
+• Accueil : le temps des minuteurs n'est plus présenté comme la durée de la routine
+</fr-CA>
+<en-US>
+What's new in 0.2.1:
+• Reminders: pick the days and time for each routine
+• Clearer timer: ring, +1 min, back to the previous step
+• Screen stays on during a routine, soft chime when a timer ends
+• Dark theme and English version
+• Routine templates, icons, reordering and duplication
+• History grouped by day
+• New Settings screen
+• Home screen: timer totals no longer look like the whole routine's length
+</en-US>
+```

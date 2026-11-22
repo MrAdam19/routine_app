@@ -4,7 +4,7 @@ description: >
   personnes TDAH et/ou autistes qui ont du mal avec l'initiative ou la
   surcharge de choix.
 publish_to: 'none'
-version: 0.2.0+3
+version: 0.2.1+4
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
