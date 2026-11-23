@@ -14,6 +14,9 @@ Des routines guidées, une étape à la fois. Sans jugement, à votre rythme.
 
 ## Description complète (4000 caractères max)
 
+Texte en ligne sur la fiche fr-CA depuis le 22/11/2026 (2 360 caractères).
+À coller sans les retours à la ligne internes aux paragraphes.
+
 Mes routines aide à traverser une routine du quotidien une étape à la
 fois — pensée pour les personnes qui ont du mal avec l'initiative, la
 surcharge de choix, ou structurer leur journée (TDAH, autisme, ou
@@ -22,13 +25,14 @@ simplement une journée difficile).
 Comment ça marche :
 - Une seule étape est affichée à l'écran à la fois — pas de liste
   entière qui peut décourager avant même de commencer.
-- Vous avancez à votre rythme : c'est toujours vous qui appuyez sur
-  "Étape suivante", jamais un minuteur qui vous bouscule. Un anneau se
+- Vous avancez à votre rythme : c'est toujours vous qui appuyez sur «
+  Étape suivante », jamais un minuteur qui vous bouscule. Un anneau se
   vide doucement pour les étapes minutées, et un carillon discret
   signale la fin — sans jamais passer à la suite à votre place. Besoin
-  d'un peu plus de temps ? "+ 1 min", sans jugement.
+  d'un peu plus de temps ? « + 1 min », sans jugement. Besoin de revenir
+  en arrière ? « Étape précédente ».
 - Une pause ou une interruption n'est jamais présentée comme un échec :
-  aucune notion de "série brisée", aucune couleur d'alerte.
+  aucune notion de « série brisée », aucune couleur d'alerte.
 - Reprenez exactement où vous vous étiez arrêté, même après avoir fermé
   l'application.
 - Des rappels doux, à l'heure et les jours que vous choisissez : la
@@ -37,11 +41,14 @@ Comment ça marche :
   lancement — aucune configuration requise — et des modèles (douche,
   retour à la maison, séance de concentration, rangement express,
   lessive…) évitent la page blanche quand vous créez les vôtres.
+- Chaque routine se personnalise : une icône pour la reconnaître d'un
+  coup d'œil, l'ordre de votre choix sur l'accueil, et « Dupliquer »
+  pour en créer une variante en quelques secondes.
 - L'écran reste allumé pendant une routine.
-- Un historique qui ne fait que s'additionner, et une petite collection
-  de badges à découvrir au fil des routines menées à terme — juste pour
-  le plaisir, sans classement, sans compte à rebours, et sans jamais
-  rien retirer si une routine est interrompue.
+- Un historique regroupé par jour, qui ne fait que s'additionner, et une
+  petite collection de badges à découvrir au fil des routines menées à
+  terme — juste pour le plaisir, sans classement, sans compte à rebours,
+  et sans jamais rien retirer si une routine est interrompue.
 - Thème clair ou sombre, en français ou en anglais. Chaque stimulation
   (son, vibrations, chiffres du minuteur, confettis) se désactive
   séparément.
@@ -51,8 +58,8 @@ Confidentialité par conception :
 - Aucune donnée envoyée à un serveur : tout reste sur votre appareil.
 - Aucune publicité.
 
-Mes routines est un outil d'assistance neutre — pas une promesse de
-"réparer" votre organisation ou de vous "guérir". C'est simplement un
+Mes routines est un outil d'assistance neutre — pas une promesse de «
+réparer » votre organisation ou de vous « guérir ». C'est simplement un
 appui pour rendre une étape à la fois plus facile à commencer.
 
 ## Prix
