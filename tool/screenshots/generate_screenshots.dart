@@ -16,7 +16,8 @@
 //                            1920 × 1080 px, soit un écran de 1280 × 720
 //                            points
 //
-// Une autre langue de l'app (téléphone, thème clair, screenshots/de/*.png) :
+// Une autre langue de l'app (téléphone et Chromebook, thème clair, dans
+// screenshots/de/) :
 //   flutter test --dart-define=LANGUAGE=de \
 //       tool/screenshots/generate_screenshots.dart
 //
@@ -416,12 +417,22 @@ void main() {
 
     try {
       if (_onlyLanguage.isNotEmpty) {
+        final locale = kSupportedLocales
+            .firstWhere((locale) => locale.languageCode == _onlyLanguage);
         await _shootSeries(
           tester,
-          locale: kSupportedLocales
-              .firstWhere((locale) => locale.languageCode == _onlyLanguage),
+          locale: locale,
           theme: AppTheme.light,
           subdir: _onlyLanguage,
+        );
+        tester.view.physicalSize = _chromebookSize * _chromebookPixelRatio;
+        tester.view.devicePixelRatio = _chromebookPixelRatio;
+        await _shootSeries(
+          tester,
+          locale: locale,
+          theme: AppTheme.light,
+          subdir: '$_onlyLanguage/chromebook',
+          phone: false,
         );
         return;
       }

@@ -204,12 +204,14 @@ organisation or "cure" anything. It is simply a hand to make one step
 at a time easier to start.
 
 
-## Fiches dans les autres langues (à ajouter dans la Play Console)
+## Fiches dans les autres langues
 
-Mêmes étapes que pour l'anglais. Codes de la Play Console : `de-DE`,
-`es-ES` (Espagne) et `es-419` (Amérique latine, même texte), `it-IT`,
-`nl-NL`, `pt-BR`. Bannières : `screenshots/<langue>/feature_graphic.png`.
-Captures dans une langue, à la demande :
+Ajoutées en brouillon dans la Play Console le 28 décembre 2026, avec
+bannière et captures (téléphone, tablettes, ordinateur, Android XR) dans
+chaque langue. Codes : `de-DE`, `es-ES`, `it-IT`, `nl-NL`, `pt-BR` ;
+`es-419` (Amérique latine) n'est pas ajouté, le texte `es-ES` conviendrait.
+Bannières : `screenshots/<langue>/feature_graphic.png`. Les captures ne
+sont pas gardées ici ; pour les refaire (téléphone et Chromebook) :
 `flutter test --dart-define=LANGUAGE=de tool/screenshots/generate_screenshots.dart`.
 
 ### Allemand (de-DE)
