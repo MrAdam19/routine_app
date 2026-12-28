@@ -12,6 +12,9 @@
 //   screenshots/*.png        français, thème clair
 //   screenshots/dark/*.png   français, thème sombre
 //   screenshots/en/*.png     anglais, thème clair
+//   screenshots/chromebook/*.png et screenshots/en/chromebook/*.png
+//                            1920 × 1080 px, soit un écran de 1280 × 720
+//                            points
 //
 // Chemins de polices en dur (_loadRealFonts) : spécifiques à
 // l'environnement où ce script a été écrit. Sur une autre machine,
@@ -44,14 +47,22 @@ import 'package:routine_app/screens/routine_editor_screen.dart';
 import 'package:routine_app/screens/routine_player_screen.dart';
 import 'package:routine_app/screens/settings_screen.dart';
 import 'package:routine_app/services/app_services.dart';
+import 'package:routine_app/services/backup_files.dart';
 import 'package:routine_app/services/feedback_player.dart';
+import 'package:routine_app/services/photo_store.dart';
 import 'package:routine_app/services/reminder_scheduler.dart';
 import 'package:routine_app/services/screen_awake.dart';
+import 'package:routine_app/services/step_speaker.dart';
+import 'package:routine_app/services/timer_alert.dart';
 import 'package:routine_app/theme/app_theme.dart';
 
 const _outputDir = 'screenshots';
 const _logicalSize = Size(360, 640);
 const _pixelRatio = 3.0;
+
+/// Écran d'un Chromebook courant.
+const _chromebookSize = Size(1280, 720);
+const _chromebookPixelRatio = 1.5;
 
 /// "Maintenant" pour toutes les captures : des dates stables d'une
 /// génération à l'autre (un mardi matin).
@@ -86,6 +97,7 @@ class _Scene {
   final RoutineRepository repository;
   final SettingsController settings;
   final ActiveRunStore activeRunStore = ActiveRunStore();
+  final FakePhotoStore photos = FakePhotoStore();
   DateTime clock = _now;
 
   late final AppServices services = AppServices(
@@ -95,6 +107,10 @@ class _Scene {
     reminders: FakeReminderScheduler(),
     screenAwake: FakeScreenAwake(),
     feedback: FakeFeedbackPlayer(),
+    timerAlert: FakeTimerAlert(),
+    speaker: FakeStepSpeaker(),
+    photos: photos,
+    backupFiles: FakeBackupFiles(),
     clock: () => clock,
   );
 }
@@ -119,6 +135,19 @@ class _Shooter {
     }
     // Laisse finir transitions de page et ondulations d'appui.
     await tester.pump(const Duration(seconds: 1));
+  }
+
+  /// Fait défiler jusqu'à amener [finder] à [top] points du haut de l'écran.
+  Future<void> scrollToTop(Finder finder, {double top = 72}) async {
+    final list = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(finder, 200, scrollable: list);
+    await tester.pump();
+    final offset = tester.getTopLeft(finder).dy - top;
+    final position = tester.state<ScrollableState>(list).position;
+    position.jumpTo(
+      (position.pixels + offset).clamp(0, position.maxScrollExtent),
+    );
+    await settle();
   }
 
   Future<void> show(Widget screen) async {
@@ -150,7 +179,8 @@ class _Shooter {
     // `flutter test`.
     await tester.runAsync(() async {
       Directory(dir).createSync(recursive: true);
-      final image = await boundary.toImage(pixelRatio: _pixelRatio);
+      final image =
+          await boundary.toImage(pixelRatio: tester.view.devicePixelRatio);
       final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       await File('$dir/$name.png').writeAsBytes(byteData!.buffer.asUint8List());
     });
@@ -172,15 +202,21 @@ Future<List<Routine>> _populate(
     final routines = await repository.getAllRoutines();
     await repository.updateRoutine(
       routines[0].copyWith(
-        reminder: RoutineReminder(
-          minutesOfDay: 7 * 60 + 30,
-          weekdays: const {1, 2, 3, 4, 5},
-        ),
+        reminders: [
+          RoutineReminder(
+            minutesOfDay: 7 * 60 + 30,
+            weekdays: const {1, 2, 3, 4, 5},
+          ),
+          RoutineReminder(
+            minutesOfDay: 9 * 60 + 30,
+            weekdays: const {6, 7},
+          ),
+        ],
       ),
     );
     await repository.updateRoutine(
       routines[1].copyWith(
-        reminder: RoutineReminder.everyDay(hour: 21, minute: 30),
+        reminders: [RoutineReminder.everyDay(hour: 21, minute: 30)],
       ),
     );
   });
@@ -230,7 +266,7 @@ Future<void> _shootSeries(
   required Locale locale,
   required ThemeData theme,
   String? subdir,
-  bool full = true,
+  bool phone = true,
 }) async {
   // ignore: invalid_use_of_visible_for_testing_member
   SharedPreferences.setMockInitialValues({});
@@ -242,7 +278,7 @@ Future<void> _shootSeries(
   final morning = routines[0];
   final evening = routines[1];
 
-  // 1. Accueil : les routines d'exemple, avec leurs rappels.
+  // 1. Accueil : la carte « Maintenant », les autres routines dessous.
   await shooter.show(HomeScreen(services: scene.services));
   await shooter.capture('home_screen');
 
@@ -258,9 +294,20 @@ Future<void> _shootSeries(
   await tester.pump(const Duration(seconds: 2));
   await shooter.capture('player_screen');
 
-  if (!full) return;
+  // 3. Version courte de la routine du soir, minuteur en cours.
+  await shooter.show(
+    RoutinePlayerScreen(
+      routine: evening,
+      services: scene.services,
+      shortVersion: true,
+    ),
+  );
+  scene.clock = scene.clock.add(const Duration(seconds: 47));
+  await shooter.settle();
+  await tester.pump(const Duration(seconds: 2));
+  await shooter.capture('short_version');
 
-  // 3. Accueil avec la bannière "En pause".
+  // Accueil avec la bannière "En pause".
   await tester.runAsync(
     () => scene.activeRunStore.save(ActiveRunState(
       routineId: evening.id!,
@@ -273,13 +320,22 @@ Future<void> _shootSeries(
   await shooter.capture('paused_banner');
   await tester.runAsync(scene.activeRunStore.clear);
 
-  // 4. Éditeur : étapes, durées, et le rappel plus bas.
+  // 4. Éditeur : étapes, durées, photos, étapes essentielles.
   await shooter.show(
     RoutineEditorScreen(services: scene.services, existingRoutine: evening),
   );
   await shooter.capture('editor_screen');
 
-  // 5. Historique, mélange complété/interrompu — même style neutre pour
+  if (!phone) return;
+
+  // 5. Éditeur : plusieurs rappels pour une même routine.
+  await shooter.show(
+    RoutineEditorScreen(services: scene.services, existingRoutine: morning),
+  );
+  await shooter.scrollToTop(find.text(l.editorReminderTitle));
+  await shooter.capture('reminders_screen');
+
+  // 6. Historique, mélange complété/interrompu — même style neutre pour
   // les deux, aucune couleur de jugement.
   await _addHistory(tester, scene, routines);
   await shooter.show(
@@ -287,13 +343,18 @@ Future<void> _shootSeries(
   );
   await shooter.capture('history_screen');
 
-  // 6. Badges — mélange débloqué/à venir.
+  // Badges — mélange débloqué/à venir.
   await shooter.show(BadgesScreen(repository: scene.repository));
   await shooter.capture('badges_screen');
 
-  // 7. Réglages.
+  // 7. Réglages : ceux du déroulé d'une routine, puis la sauvegarde.
+  await scene.settings.setSpeakSteps(true);
+  await scene.settings.setTimerAlertEnabled(true);
   await shooter.show(SettingsScreen(services: scene.services));
+  await shooter.scrollToTop(find.text(l.settingsSectionPlayer));
   await shooter.capture('settings_screen');
+  await shooter.scrollToTop(find.text(l.settingsSectionBackup));
+  await shooter.capture('backup_screen');
 
   // 8. Fin de routine avec un badge débloqué : une base neuve, pour que ce
   // passage soit le tout premier complété.
@@ -317,8 +378,8 @@ Future<void> _shootSeries(
     );
     await tester.pump();
   }
-  // Confettis en plein vol plutôt qu'au tout début ou une fois retombés.
-  for (var frame = 0; frame < 40; frame++) {
+  // Confettis en plein vol, avant qu'ils ne retombent sur le texte.
+  for (var frame = 0; frame < 50; frame++) {
     await tester.pump(const Duration(milliseconds: 16));
   }
   await shooter.capture('finished_screen');
@@ -362,6 +423,23 @@ void main() {
         locale: const Locale('en'),
         theme: AppTheme.light,
         subdir: 'en',
+      );
+
+      tester.view.physicalSize = _chromebookSize * _chromebookPixelRatio;
+      tester.view.devicePixelRatio = _chromebookPixelRatio;
+      await _shootSeries(
+        tester,
+        locale: const Locale('fr'),
+        theme: AppTheme.light,
+        subdir: 'chromebook',
+        phone: false,
+      );
+      await _shootSeries(
+        tester,
+        locale: const Locale('en'),
+        theme: AppTheme.light,
+        subdir: 'en/chromebook',
+        phone: false,
       );
     } finally {
       debugDisableShadows = true;
