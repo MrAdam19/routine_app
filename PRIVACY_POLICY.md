@@ -1,6 +1,6 @@
 # Politique de confidentialité — Mes routines
 
-_Dernière mise à jour : 27 décembre 2026_
+_Dernière mise à jour : 28 décembre 2026_
 
 ## Aucune donnée personnelle collectée
 
