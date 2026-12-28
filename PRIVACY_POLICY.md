@@ -1,6 +1,6 @@
 # Politique de confidentialité — Mes routines
 
-_Dernière mise à jour : 16 novembre 2026_
+_Dernière mise à jour : 27 décembre 2026_
 
 ## Aucune donnée personnelle collectée
 
@@ -9,25 +9,65 @@ personnelle. L'application ne requiert aucun compte, aucune connexion
 internet pour fonctionner, et ne contacte aucun serveur.
 
 Toutes les données que vous créez dans l'application — vos routines,
-leurs étapes, et l'historique de vos passages — sont stockées
-**uniquement sur votre appareil**, dans une base de données locale
-(SQLite). Rien n'en sort jamais. Si vous désinstallez l'application ou
-effacez ses données, ces informations sont supprimées définitivement et
-ne peuvent pas être récupérées, y compris par nous — nous n'y avons
-jamais eu accès.
+leurs étapes, les photos que vous y ajoutez et l'historique de vos
+passages — sont stockées **uniquement sur votre appareil**, dans
+l'espace privé de l'application. Rien n'en sort, sauf si vous
+enregistrez vous-même une sauvegarde (voir plus bas). Si vous
+désinstallez l'application ou effacez ses données, ces informations sont
+supprimées de l'appareil et ne peuvent pas être récupérées, y compris par
+nous — nous n'y avons jamais eu accès.
+
+## Sauvegarde
+
+- **Dans un fichier, si vous le demandez.** Les réglages permettent
+  d'enregistrer vos routines, leurs photos, votre historique et vos
+  badges dans un fichier, à l'endroit que vous choisissez. Ce fichier
+  n'est pas chiffré : toute personne qui y a accès peut le lire. Si vous
+  le placez dans un espace en ligne (Google Drive, par exemple), il est
+  alors soumis aux règles de ce service.
+- **Pas de copie automatique en ligne.** À partir de la version 0.3.0,
+  l'application demande à Android de ne pas inclure ses données dans la
+  sauvegarde automatique du compte Google. Avec les versions
+  précédentes, si cette sauvegarde était activée sur votre appareil,
+  Android pouvait y copier les données de l'application ; nous n'y avons
+  jamais eu accès.
+- **Changement de téléphone.** Android peut transférer directement les
+  données de l'application d'un ancien appareil à un nouveau, si vous le
+  demandez lors de la configuration.
+
+## Photos
+
+Vous pouvez remplacer l'icône d'une étape par une photo. Vous la
+choisissez dans la galerie ou la prenez avec l'application appareil photo
+de votre téléphone ; Mes routines ne reçoit que cette photo-là, n'a pas
+accès aux autres et ne demande pas l'autorisation d'utiliser la caméra.
+Elle en garde une copie réduite dans son espace privé, supprimée quand
+aucune étape ne l'utilise plus. Des copies de travail peuvent rester un
+temps dans le cache de l'application, qu'Android vide au besoin.
+
+## Lecture à voix haute
+
+Si vous activez ce réglage, le nom de chaque étape est lu par la synthèse
+vocale installée sur votre appareil. L'application choisit uniquement une
+voix déclarée comme fonctionnant sans connexion ; s'il n'y en a pas, la
+lecture n'est pas proposée.
 
 ## Autorisations
 
 L'application ne demande aucun accès à la caméra, aux contacts, à la
-localisation, au micro ni au stockage externe.
+localisation, au micro ni au stockage de l'appareil.
 
-- **Notifications** : uniquement si vous activez un rappel sur une
-  routine, et seulement à ce moment-là (jamais au lancement). Les
-  rappels sont des notifications **locales**, programmées sur
-  l'appareil lui-même : aucun service de notifications à distance
-  (« push ») n'est utilisé, aucune donnée n'est envoyée pour les
-  déclencher. Vous pouvez refuser ou retirer cette autorisation à tout
-  moment ; le reste de l'application fonctionne normalement sans elle.
+- **Notifications** : uniquement si vous activez un rappel ou l'alerte de
+  fin de minuteur, et seulement à ce moment-là (jamais au lancement). Ce
+  sont des notifications **locales**, programmées sur l'appareil
+  lui-même : aucun service de notifications à distance (« push ») n'est
+  utilisé, aucune donnée n'est envoyée pour les déclencher. Vous pouvez
+  refuser ou retirer cette autorisation à tout moment ; le reste de
+  l'application fonctionne normalement sans elle.
+- **Alarmes et rappels** : uniquement si vous activez l'alerte de fin de
+  minuteur, pour qu'elle arrive au bon moment même écran éteint. Vous
+  pouvez la refuser : le minuteur fonctionne alors comme avant, dans
+  l'application.
 - **Démarrage de l'appareil** : permet de reprogrammer vos rappels
   après un redémarrage du téléphone. Aucune autre action n'est
   effectuée à ce moment-là.

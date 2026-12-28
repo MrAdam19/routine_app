@@ -22,23 +22,43 @@ Ils guident chaque choix du code ; les commentaires y renvoient souvent.
   réservés au déblocage d'un badge et respectent le réglage système
   "réduire les animations".
 - **Rien ne quitte l'appareil** : pas de compte, pas de serveur, pas de
-  publicité. Les rappels sont des notifications locales.
+  publicité, pas de copie automatique vers Google Drive. Les rappels sont
+  des notifications locales ; seule une sauvegarde demandée par la
+  personne sort de l'app, là où elle choisit de la ranger.
+- **Jamais « en retard »** : une routine proposée ou rappelée est une
+  invitation ; l'app ne dit nulle part qu'elle aurait dû être faite.
 
 ## Fonctionnalités
 
+- « Maintenant » : une seule routine proposée en haut de l'accueil, selon
+  l'heure, les rappels et les habitudes des 30 derniers jours (calcul
+  local, `lib/util/routine_suggestion.dart`) ; désactivable.
+- Version courte : seulement les étapes marquées « essentielles », choisie
+  au départ ou en cours de route ; elle compte comme complétée.
 - Lecteur de routine : progression en segments, anneau de minuteur
   calculé depuis l'horloge (juste même après un passage en arrière-plan),
   étape précédente, pause, "terminer plus tard", écran gardé allumé,
   reprise exacte après fermeture de l'app (y compris si Android la tue en
-  arrière-plan), temps réellement passé (pauses exclues).
+  arrière-plan), temps réellement passé (pauses exclues). Au clavier :
+  Entrée ou Espace pour avancer, flèches, Échap pour la pause.
+- Fin de minuteur écran éteint : notification à l'heure exacte, si la
+  personne l'active et qu'Android l'autorise ; sinon rien ne change.
+- Lecture des étapes à voix haute, avec une voix hors ligne de l'appareil
+  (désactivée au départ).
 - Éditeur : icône de routine, icône et durée par étape (durées proposées
-  en un appui + réglage fin), réordonnancement par glisser, 8 modèles de
-  départ, garde contre la perte de modifications.
-- Rappels hebdomadaires par routine (heure + jours), permission demandée
-  seulement à l'activation ; toucher la notification ouvre la routine.
+  en un appui + réglage fin), photo à la place de l'icône,
+  réordonnancement par glisser, 16 modèles de départ, garde contre la
+  perte de modifications.
+- Rappels hebdomadaires, jusqu'à 5 par routine (heure + jours),
+  permission demandée seulement à l'activation ; la notification ouvre la
+  routine (« Commencer ») ou revient plus tard (« Dans 10 min »).
 - Accueil : ordre personnalisable, duplication, résumé (étapes, durée
   minutée, rappel), état vide qui propose de remettre les exemples.
 - Historique groupé par jour avec cumuls ; collection de 10 badges.
+- Sauvegarde dans un fichier (`.zip` : JSON + photos) et restauration
+  tout ou rien, après vérification complète du fichier.
+- Grands écrans (Chromebook, tablette, téléphone à l'horizontale) :
+  largeur de lecture limitée, accueil en deux zones.
 - Réglages : thème clair/sombre/système, langue français/anglais/système,
   et chaque stimulation séparément.
 - Langues : français (par défaut, y compris pour toute langue non prise
@@ -51,22 +71,27 @@ lib/
   main.dart, app.dart        démarrage, MaterialApp, thème, langue
   models/                    Routine, RoutineStep, RoutineRun, RoutineReminder, badges
   data/                      SQLite (database_helper, routine_repository),
-                             pause en cours, réglages, routines d'exemple et modèles
-  services/                  rappels (notifications locales), son/vibrations,
-                             écran allumé — chacun avec une doublure pour les tests
+                             pause en cours, réglages, routines d'exemple et
+                             modèles, format de sauvegarde (backup)
+  services/                  rappels et fin de minuteur (notifications locales),
+                             son/vibrations, voix, photos, fichiers, écran
+                             allumé — chacun avec une doublure pour les tests
+  util/                      choix de la routine proposée
   screens/                   accueil, lecteur, éditeur, historique, badges, réglages
-  widgets/                   anneau de minuteur, sélecteurs d'icône et de durée
+  widgets/                   anneau de minuteur, sélecteurs d'icône et de durée,
+                             marges de lecture
   l10n/                      textes de l'interface (app_fr.arb = gabarit, app_en.arb)
   theme/                     palettes claire et sombre, catalogue d'icônes
 ```
 
 Les écrans reçoivent un `AppServices` (dépôt, réglages, rappels, son,
-veille, horloge) au lieu d'aller chercher des singletons : chaque test
-fournit ses doublures (`test/widget/test_helpers.dart`).
+veille, voix, photos, fichiers, horloge) au lieu d'aller chercher des
+singletons : chaque test fournit ses doublures
+(`test/widget/test_helpers.dart`).
 
-La base SQLite est en version 3 ; les migrations ne font qu'ajouter
+La base SQLite est en version 4 ; les migrations ne font qu'ajouter
 (tables ou colonnes) pour ne jamais perdre de données sur les
-installations existantes — testées depuis les schémas réels v1 et v2
+installations existantes — testées depuis les schémas réels v1, v2 et v3
 (`test/data/database_migration_test.dart`).
 
 ## Commandes
