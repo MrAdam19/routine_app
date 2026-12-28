@@ -1,5 +1,6 @@
 // Génère l'icône de l'app (assets/icon/) et le graphique de présentation
-// Play Store (screenshots/feature_graphic.png), dessinés directement avec
+// Play Store (screenshots/feature_graphic.png, et sa version anglaise
+// dans screenshots/en/), dessinés directement avec
 // Flutter (CustomPaint) et rendus en PNG via le harnais de test — même
 // technique que tool/screenshots/generate_screenshots.dart, faute d'outil
 // de génération d'image dédié dans cet environnement.
@@ -140,6 +141,38 @@ Widget _routineRow({required bool checked, required bool active}) {
   );
 }
 
+/// Graphique de présentation : dégradé, nom de l'app et mockup.
+Widget _featureGraphic(String title) {
+  return Container(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppColors.sageDark, AppColors.sage],
+      ),
+    ),
+    child: Row(
+      children: [
+        const SizedBox(width: 100),
+        const Icon(Icons.check_circle, size: 260, color: Colors.white),
+        const SizedBox(width: 36),
+        Text(
+          title,
+          style: const TextStyle(
+            fontFamily: 'Roboto',
+            fontSize: 104,
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
+          ),
+        ),
+        const Spacer(),
+        _phoneMockup(),
+        const SizedBox(width: 100),
+      ],
+    ),
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -191,38 +224,18 @@ void main() {
     // sélecteur d'éléments de la fiche ("recadrez-la"/"trop petite") quelle
     // que soit la taille ou le ratio essayés — probablement un filtre de
     // qualité visuelle plutôt qu'une contrainte de dimensions.
+    // Une bannière par langue de la fiche : seul le nom de l'app change.
     await _renderToFile(
       tester,
       size: const Size(2048, 1000),
       path: '$_screenshotsDir/feature_graphic.png',
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AppColors.sageDark, AppColors.sage],
-          ),
-        ),
-        child: Row(
-          children: [
-            const SizedBox(width: 100),
-            const Icon(Icons.check_circle, size: 260, color: Colors.white),
-            const SizedBox(width: 36),
-            const Text(
-              'Mes routines',
-              style: TextStyle(
-                fontFamily: 'Roboto',
-                fontSize: 104,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-              ),
-            ),
-            const Spacer(),
-            _phoneMockup(),
-            const SizedBox(width: 100),
-          ],
-        ),
-      ),
+      child: _featureGraphic('Mes routines'),
+    );
+    await _renderToFile(
+      tester,
+      size: const Size(2048, 1000),
+      path: '$_screenshotsDir/en/feature_graphic.png',
+      child: _featureGraphic('My Routines'),
     );
   });
 }

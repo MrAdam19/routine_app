@@ -123,8 +123,9 @@ disponible ici) : `flutter test tool/screenshots/generate_screenshots.dart`.
 
 Faits, dans `assets/icon/` (icône adaptative Android, générée via
 `tool/icon/generate_icon.dart` + `flutter_launcher_icons`) et
-`screenshots/feature_graphic.png` (1024x500, graphique de présentation
-Play Store).
+`screenshots/feature_graphic.png` (graphique de présentation Play Store,
+2048x1000 à recadrer en 1024x500 à l'import) ; version anglaise, « My
+Routines », dans `screenshots/en/feature_graphic.png`.
 
 ## Politique de confidentialité (obligatoire pour toute app Play Store)
 
