@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../models/routine_run.dart';
 import '../theme/app_theme.dart';
 import '../util/formatters.dart';
+import '../widgets/readable_padding.dart';
 
 /// "Complétée" / "Interrompue", et rien d'autre : même couleur neutre pour
 /// les deux statuts, pas de rouge, pas de croix. Voir principe "aucune
@@ -97,10 +98,13 @@ class _HistoryList extends StatelessWidget {
       rows.add(_RunTile(run: run));
     }
 
-    return ListView.builder(
+    return ReadablePadding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 32),
-      itemCount: rows.length,
-      itemBuilder: (context, index) => rows[index],
+      builder: (context, padding) => ListView.builder(
+        padding: padding,
+        itemCount: rows.length,
+        itemBuilder: (context, index) => rows[index],
+      ),
     );
   }
 }

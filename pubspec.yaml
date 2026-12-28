@@ -4,7 +4,7 @@ description: >
   personnes TDAH et/ou autistes qui ont du mal avec l'initiative ou la
   surcharge de choix.
 publish_to: 'none'
-version: 0.2.1+4
+version: 0.3.0+5
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -40,6 +40,19 @@ dependencies:
 
   # Joue les deux petits carillons de assets/sounds/.
   audioplayers: ^6.8.1
+
+  # Photo d'une étape : sélecteur de photos et appareil photo du système,
+  # sans aucune permission.
+  image_picker: ^1.2.4
+  path_provider: ^2.1.6
+
+  # Lecture des étapes à voix haute, avec les voix hors ligne de l'appareil.
+  flutter_tts: ^4.2.5
+
+  # Sauvegarde dans un fichier choisi par l'utilisateur : une archive zip
+  # ordinaire, enregistrée et ouverte par le sélecteur du système.
+  file_picker: ^13.6.3
+  archive: ^4.0.9
 
   # Traductions (français + anglais) — voir lib/l10n/*.arb.
   flutter_localizations:

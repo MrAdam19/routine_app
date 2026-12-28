@@ -240,15 +240,21 @@ void main() {
       expect(all.map((r) => r.name), ['A', 'B renommée', 'C']);
     });
 
-    test('icône et rappel d\'une routine survivent à l\'enregistrement',
+    test('icône et rappels d\'une routine survivent à l\'enregistrement',
         () async {
       final id = await repository.createRoutine(Routine(
         name: 'Matin',
         iconCodePoint: 0xe123,
-        reminder: RoutineReminder(
-          minutesOfDay: 7 * 60 + 30,
-          weekdays: const {DateTime.monday, DateTime.friday},
-        ),
+        reminders: [
+          RoutineReminder(
+            minutesOfDay: 20 * 60,
+            weekdays: const {DateTime.sunday},
+          ),
+          RoutineReminder(
+            minutesOfDay: 7 * 60 + 30,
+            weekdays: const {DateTime.monday, DateTime.friday},
+          ),
+        ],
         steps: const [
           RoutineStep(routineId: 0, label: 'Se lever', orderIndex: 0),
         ],
@@ -257,22 +263,100 @@ void main() {
       final loaded = await repository.getRoutine(id);
 
       expect(loaded!.iconCodePoint, 0xe123);
-      expect(loaded.reminder, isNotNull);
-      expect(loaded.reminder!.hour, 7);
-      expect(loaded.reminder!.minute, 30);
-      expect(loaded.reminder!.weekdays, {DateTime.monday, DateTime.friday});
+      // Dans l'ordre où ils ont été ajoutés, pas triés par heure.
+      expect(loaded.reminders, hasLength(2));
+      expect(loaded.reminders.first.hour, 20);
+      expect(loaded.reminders.last.hour, 7);
+      expect(loaded.reminders.last.minute, 30);
+      expect(
+        loaded.reminders.last.weekdays,
+        {DateTime.monday, DateTime.friday},
+      );
+      expect((await repository.getAllRoutines()).single.reminders,
+          loaded.reminders);
+    });
+
+    test('au plus cinq rappels, et jamais un rappel sans jour', () async {
+      final id = await repository.createRoutine(Routine(
+        name: 'Trop',
+        reminders: [
+          RoutineReminder(minutesOfDay: 0, weekdays: const {}),
+          for (var hour = 8; hour < 15; hour++)
+            RoutineReminder.everyDay(hour: hour),
+        ],
+      ));
+
+      final reminders = (await repository.getRoutine(id))!.reminders;
+      expect(reminders.map((r) => r.hour), [8, 9, 10, 11, 12]);
+    });
+
+    test('étape essentielle et photo survivent à l\'enregistrement', () async {
+      final id = await repository.createRoutine(const Routine(
+        name: 'Matin',
+        steps: [
+          RoutineStep(
+            routineId: 0,
+            label: 'Dents',
+            orderIndex: 0,
+            isEssential: true,
+            photoName: 'photo_a.jpg',
+          ),
+          RoutineStep(routineId: 0, label: 'Lit', orderIndex: 1),
+        ],
+      ));
+
+      final loaded = (await repository.getRoutine(id))!;
+      expect(loaded.steps.map((s) => s.isEssential), [true, false]);
+      expect(loaded.steps.map((s) => s.photoName), ['photo_a.jpg', null]);
+      expect(loaded.hasShortVersion, isTrue);
+      expect(await repository.getUsedPhotoNames(), {'photo_a.jpg'});
+
+      // Une copie partage la photo ; elle reste donc utilisée quand
+      // l'original disparaît.
+      await repository.duplicateRoutine(id, newName: 'Copie');
+      await repository.deleteRoutine(id);
+      expect(await repository.getUsedPhotoNames(), {'photo_a.jpg'});
+      final copy = (await repository.getAllRoutines()).single;
+      expect(copy.steps.first.isEssential, isTrue);
+    });
+
+    test('supprimer une routine supprime aussi ses rappels', () async {
+      final helper = DatabaseHelper.forTesting();
+      final repository = RoutineRepository(helper: helper);
+      final id = await repository.createRoutine(Routine(
+        name: 'Matin',
+        reminders: [RoutineReminder.everyDay(hour: 8)],
+      ));
+      await repository.deleteRoutine(id);
+
+      expect(await (await helper.database).query('routine_reminders'), isEmpty);
+    });
+
+    test('getRunsSince ne renvoie que les passages récents', () async {
+      RoutineRun run(int day) => RoutineRun(
+            routineId: 1,
+            routineName: 'Matin',
+            startedAt: DateTime(2026, 1, day, 8),
+            endedAt: DateTime(2026, 1, day, 8, 5),
+            status: RunStatus.completed,
+          );
+      await repository.insertRun(run(1));
+      await repository.insertRun(run(20));
+
+      final recent = await repository.getRunsSince(DateTime(2026, 1, 10));
+      expect(recent.single.endedAt.day, 20);
     });
 
     test('updateRoutine peut retirer un rappel existant', () async {
       final id = await repository.createRoutine(Routine(
         name: 'Matin',
-        reminder: RoutineReminder.everyDay(hour: 8),
+        reminders: [RoutineReminder.everyDay(hour: 8)],
       ));
 
       final routine = await repository.getRoutine(id);
-      await repository.updateRoutine(routine!.copyWith(clearReminder: true));
+      await repository.updateRoutine(routine!.copyWith(reminders: const []));
 
-      expect((await repository.getRoutine(id))!.reminder, isNull);
+      expect((await repository.getRoutine(id))!.reminders, isEmpty);
     });
 
     test('les étapes sont renumérotées sans trou ni doublon', () async {
@@ -317,7 +401,7 @@ void main() {
       final id = await repository.createRoutine(Routine(
         name: 'Matin',
         iconCodePoint: 0xe123,
-        reminder: RoutineReminder.everyDay(hour: 7),
+        reminders: [RoutineReminder.everyDay(hour: 7)],
         steps: const [
           RoutineStep(
             routineId: 0,
@@ -336,7 +420,7 @@ void main() {
       expect(copyId, isNot(id));
       expect(copy!.name, 'Matin (copie)');
       expect(copy.iconCodePoint, 0xe123);
-      expect(copy.reminder, isNull);
+      expect(copy.reminders, isEmpty);
       expect(copy.isDemo, isFalse);
       expect(copy.steps.map((s) => s.label), ['Se lever', 'Boire']);
       expect(copy.steps.first.durationSeconds, 30);

@@ -46,12 +46,38 @@ class PlannedReminder {
       'PlannedReminder(#$notificationId « $routineName », jour $weekday, $hour:$minute)';
 }
 
-/// Identifiant de notification pour (routine, jour). Les jours valent 1 à 7,
-/// donc `× 8` garantit qu'aucune paire ne partage un identifiant.
-int reminderNotificationId(int routineId, int weekday) => routineId * 8 + weekday;
+/// Chaque routine dispose de 64 identifiants de notification : 8 par rappel
+/// (les jours valent 1 à 7), pour un maximum de 5 rappels, et le tout
+/// premier pour un rappel reporté. Rien ne se chevauche d'une routine à
+/// l'autre, et les identifiants < 64 restent libres (aucune routine n'a
+/// l'id 0).
+const int _idsPerRoutine = 64;
+const int _idsPerReminder = 8;
 
-/// Retrouve la routine visée à partir d'un identifiant de notification.
-int routineIdFromNotificationId(int notificationId) => notificationId ~/ 8;
+/// Identifiant de notification pour (routine, rang du rappel, jour).
+int reminderNotificationId(int routineId, int reminderIndex, int weekday) =>
+    routineId * _idsPerRoutine + reminderIndex * _idsPerReminder + weekday;
+
+/// Identifiant du rappel reporté ("Dans 10 min") d'une routine : un seul à
+/// la fois, reporter de nouveau remplace le précédent.
+int snoozeNotificationId(int routineId) => routineId * _idsPerRoutine;
+
+/// Identifiant de l'alerte de fin de minuteur (une seule routine à la fois).
+const int kTimerNotificationId = 1;
+
+/// Retrouve la routine visée à partir d'un identifiant de rappel.
+int routineIdFromNotificationId(int notificationId) =>
+    notificationId ~/ _idsPerRoutine;
+
+/// Une notification en attente doit-elle être retirée ? Oui si elle ne
+/// figure plus dans le plan ([plannedIds]), sauf un rappel que la personne
+/// vient de reporter — tant que sa routine existe ([routineIds]) — et
+/// l'alerte du minuteur en cours, qui ne sont pas des rappels planifiés.
+bool isStaleNotification(int id, Set<int> plannedIds, Set<int> routineIds) {
+  if (plannedIds.contains(id) || id == kTimerNotificationId) return false;
+  final isSnooze = id % _idsPerRoutine == 0;
+  return !(isSnooze && routineIds.contains(routineIdFromNotificationId(id)));
+}
 
 /// La liste complète des notifications qui devraient exister pour ces
 /// routines. Fonction pure : c'est elle que les tests vérifient, la couche
@@ -60,19 +86,26 @@ List<PlannedReminder> planReminders(Iterable<Routine> routines) {
   final plan = <PlannedReminder>[];
   for (final routine in routines) {
     final id = routine.id;
-    final reminder = routine.reminder;
-    if (id == null || reminder == null || routine.steps.isEmpty) continue;
-    final weekdays = reminder.weekdays.toList()..sort();
-    for (final weekday in weekdays) {
-      plan.add(
-        PlannedReminder(
-          notificationId: reminderNotificationId(id, weekday),
-          routineId: id,
-          routineName: routine.name,
-          weekday: weekday,
-          minutesOfDay: reminder.minutesOfDay,
-        ),
-      );
+    if (id == null || routine.steps.isEmpty) continue;
+    final reminders = routine.reminders.take(kMaxRemindersPerRoutine).toList();
+    // Deux rappels identiques ne feraient que deux notifications
+    // superposées à la même minute.
+    final seen = <(int, int)>{};
+    for (var index = 0; index < reminders.length; index++) {
+      final reminder = reminders[index];
+      final weekdays = reminder.weekdays.toList()..sort();
+      for (final weekday in weekdays) {
+        if (!seen.add((weekday, reminder.minutesOfDay))) continue;
+        plan.add(
+          PlannedReminder(
+            notificationId: reminderNotificationId(id, index, weekday),
+            routineId: id,
+            routineName: routine.name,
+            weekday: weekday,
+            minutesOfDay: reminder.minutesOfDay,
+          ),
+        );
+      }
     }
   }
   return plan;
@@ -116,11 +149,17 @@ DateTime nextReminderOccurrence({
 class ReminderTexts {
   const ReminderTexts({
     required this.body,
+    required this.startLabel,
+    required this.snoozeLabel,
     required this.channelName,
     required this.channelDescription,
   });
 
   final String body;
+
+  /// Boutons de la notification : "Commencer" et "Dans 10 min".
+  final String startLabel;
+  final String snoozeLabel;
   final String channelName;
   final String channelDescription;
 }
@@ -142,7 +181,7 @@ abstract class ReminderScheduler {
   Future<void> sync(List<Routine> routines, ReminderTexts texts);
 
   /// Identifiant de la routine dont l'utilisateur vient de toucher la
-  /// notification, à ouvrir dès que possible ; `null` sinon. L'accueil
+  /// notification (ou son bouton "Commencer"), à ouvrir dès que possible ; `null` sinon. L'accueil
   /// l'écoute puis le remet à `null` via [clearLaunchRequest].
   ValueListenable<int?> get launchRequest;
 

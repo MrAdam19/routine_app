@@ -24,6 +24,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get commonSave => 'Enregistrer';
 
   @override
+  String get commonShortVersion => 'Version courte';
+
+  @override
   String stepCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -118,6 +121,20 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get homeNowTitle => 'Maintenant';
+
+  @override
+  String get homeNowStart => 'Commencer';
+
+  @override
+  String get homeOthersTitle => 'Autres routines';
+
+  @override
+  String homeStartShortVersion(String name) {
+    return 'Version courte de « $name »';
+  }
+
+  @override
   String get editorTitleNew => 'Nouvelle routine';
 
   @override
@@ -157,6 +174,35 @@ class AppLocalizationsFr extends AppLocalizations {
   String get editorIconChip => 'Icône';
 
   @override
+  String get editorEssentialChip => 'Essentielle';
+
+  @override
+  String get editorEssentialHint =>
+      'Les étapes essentielles forment la version courte, pour les jours difficiles.';
+
+  @override
+  String get editorPhotoChip => 'Photo';
+
+  @override
+  String get editorPhotoTitle => 'Photo de l\'étape';
+
+  @override
+  String get editorPhotoHint =>
+      'Elle remplace l\'icône et reste sur cet appareil.';
+
+  @override
+  String get editorPhotoGallery => 'Choisir une photo';
+
+  @override
+  String get editorPhotoCamera => 'Prendre une photo';
+
+  @override
+  String get editorPhotoRemove => 'Retirer la photo';
+
+  @override
+  String get editorPhotoUnavailable => 'Cette photo n\'a pas pu être utilisée.';
+
+  @override
   String get editorValidationMessage =>
       'Donnez un nom à la routine et au moins une étape.';
 
@@ -183,7 +229,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get editorTemplateReplaceConfirm => 'Remplacer';
 
   @override
-  String get editorReminderTitle => 'Rappel';
+  String get editorReminderTitle => 'Rappels';
 
   @override
   String get editorReminderSwitch => 'Me le rappeler';
@@ -194,6 +240,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get editorReminderTime => 'Heure';
+
+  @override
+  String get editorReminderAdd => 'Ajouter un rappel';
+
+  @override
+  String get editorReminderRemove => 'Retirer ce rappel';
 
   @override
   String get editorReminderNoDays =>
@@ -246,6 +298,24 @@ class AppLocalizationsFr extends AppLocalizations {
       'Notification à l\'heure choisie pour une routine.';
 
   @override
+  String get reminderActionStart => 'Commencer';
+
+  @override
+  String get reminderActionSnooze => 'Dans 10 min';
+
+  @override
+  String timerAlertBody(String step) {
+    return 'Étape en cours : $step';
+  }
+
+  @override
+  String get timerAlertChannelName => 'Fin de minuteur';
+
+  @override
+  String get timerAlertChannelDescription =>
+      'Prévient quand un minuteur se termine alors que l\'appli n\'est pas à l\'écran.';
+
+  @override
   String playerStepOf(int current, int total) {
     return 'Étape $current sur $total';
   }
@@ -270,6 +340,26 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get playerAddMinute => '+ 1 min';
+
+  @override
+  String get playerSwitchToShort => 'Passer à la version courte';
+
+  @override
+  String get timerAlertOfferTitle => 'Vous prévenir la prochaine fois ?';
+
+  @override
+  String get timerAlertOfferBody =>
+      'Le minuteur s\'est terminé pendant que l\'appli n\'était pas à l\'écran. Une notification peut vous prévenir, même écran éteint. Android vous demandera peut-être de l\'autoriser.';
+
+  @override
+  String get timerAlertOfferDecline => 'Non merci';
+
+  @override
+  String get timerAlertOfferAccept => 'Activer';
+
+  @override
+  String get timerAlertDenied =>
+      'Android ne l\'a pas autorisé : rien ne change. Vous pourrez réessayer dans les réglages.';
 
   @override
   String get playerNoSteps => 'Cette routine n\'a pas encore d\'étape.';
@@ -420,6 +510,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsLanguageSystem => 'Système';
 
   @override
+  String get settingsSectionHome => 'Accueil';
+
+  @override
+  String get settingsShowSuggestion => 'Proposer une routine';
+
+  @override
+  String get settingsShowSuggestionHint =>
+      'Une carte « Maintenant » en haut de l\'accueil, selon l\'heure et vos habitudes.';
+
+  @override
   String get settingsSectionPlayer => 'Pendant une routine';
 
   @override
@@ -444,6 +544,28 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsHaptics => 'Vibrations';
+
+  @override
+  String get settingsTimerAlert => 'Fin de minuteur, écran éteint';
+
+  @override
+  String get settingsTimerAlertHint =>
+      'Une notification si un minuteur se termine quand l\'appli n\'est pas à l\'écran.';
+
+  @override
+  String get settingsTimerAlertMissing =>
+      'Android ne l\'autorise pas pour l\'instant. Désactivez puis réactivez ce réglage pour réessayer.';
+
+  @override
+  String get settingsSpeakSteps => 'Lire les étapes à voix haute';
+
+  @override
+  String get settingsSpeakStepsHint =>
+      'Avec la voix de l\'appareil, sans connexion.';
+
+  @override
+  String get settingsSpeakStepsUnavailable =>
+      'Aucune voix hors ligne n\'est installée pour cette langue. Vous pouvez en ajouter une dans les réglages Android, sous « Synthèse vocale ».';
 
   @override
   String get settingsCelebrations => 'Confettis';
@@ -477,6 +599,87 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get settingsRemindersHint =>
       'Chaque rappel se règle dans la routine concernée. Un rappel peut arriver avec quelques minutes d\'écart.';
+
+  @override
+  String get settingsSectionBackup => 'Sauvegarde';
+
+  @override
+  String get settingsBackupSave => 'Enregistrer une sauvegarde';
+
+  @override
+  String get settingsBackupSaveHint =>
+      'Un fichier avec vos routines, photos, historique et badges. Vous choisissez où le garder.';
+
+  @override
+  String get settingsBackupRestore => 'Restaurer une sauvegarde';
+
+  @override
+  String get settingsBackupRestoreHint =>
+      'Remplace le contenu de l\'appli par celui du fichier.';
+
+  @override
+  String get backupSaved => 'Sauvegarde enregistrée.';
+
+  @override
+  String get backupSaveFailed => 'La sauvegarde n\'a pas pu être enregistrée.';
+
+  @override
+  String get backupConfirmTitle => 'Remplacer par cette sauvegarde ?';
+
+  @override
+  String backupConfirmBody(String date, String routines, String runs) {
+    return 'Sauvegarde du $date : $routines, $runs. Tout ce qui est dans l\'appli en ce moment sera remplacé.';
+  }
+
+  @override
+  String backupRoutineCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count routines',
+      one: '1 routine',
+      zero: 'aucune routine',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupRunCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count passages',
+      one: '1 passage',
+      zero: 'aucun passage',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupConfirmReplace => 'Remplacer';
+
+  @override
+  String get backupRestored => 'Sauvegarde restaurée.';
+
+  @override
+  String get backupErrorNotABackup =>
+      'Ce fichier n\'est pas une sauvegarde de cette appli. Rien n\'a changé.';
+
+  @override
+  String get backupErrorNewer =>
+      'Cette sauvegarde vient d\'une version plus récente de l\'appli. Mettez l\'appli à jour, puis réessayez. Rien n\'a changé.';
+
+  @override
+  String get backupErrorCorrupted =>
+      'Ce fichier est abîmé et ne peut pas être restauré. Rien n\'a changé.';
+
+  @override
+  String get backupErrorTooLarge =>
+      'Ce fichier est trop gros pour être une sauvegarde de cette appli. Rien n\'a changé.';
+
+  @override
+  String get backupRestoreFailed =>
+      'La restauration n\'a pas abouti. Rien n\'a changé.';
 
   @override
   String get settingsSectionAbout => 'À propos';

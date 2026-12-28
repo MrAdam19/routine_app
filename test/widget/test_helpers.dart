@@ -9,9 +9,13 @@ import 'package:routine_app/data/routine_repository.dart';
 import 'package:routine_app/data/settings_controller.dart';
 import 'package:routine_app/l10n/app_localizations.dart';
 import 'package:routine_app/services/app_services.dart';
+import 'package:routine_app/services/backup_files.dart';
 import 'package:routine_app/services/feedback_player.dart';
+import 'package:routine_app/services/photo_store.dart';
 import 'package:routine_app/services/reminder_scheduler.dart';
 import 'package:routine_app/services/screen_awake.dart';
+import 'package:routine_app/services/step_speaker.dart';
+import 'package:routine_app/services/timer_alert.dart';
 import 'package:routine_app/theme/app_theme.dart';
 
 /// À appeler une fois par fichier de test (dans `setUpAll`) : bascule
@@ -61,6 +65,10 @@ class TestServices {
   final FakeReminderScheduler reminders = FakeReminderScheduler();
   final FakeScreenAwake screenAwake = FakeScreenAwake();
   final FakeFeedbackPlayer feedback = FakeFeedbackPlayer();
+  final FakeTimerAlert timerAlert = FakeTimerAlert();
+  final FakeStepSpeaker speaker = FakeStepSpeaker();
+  final FakePhotoStore photos = FakePhotoStore();
+  final FakeBackupFiles backupFiles = FakeBackupFiles();
 
   late final AppServices app = AppServices(
     repository: repository,
@@ -69,6 +77,10 @@ class TestServices {
     reminders: reminders,
     screenAwake: screenAwake,
     feedback: feedback,
+    timerAlert: timerAlert,
+    speaker: speaker,
+    photos: photos,
+    backupFiles: backupFiles,
     clock: clock.call,
   );
 }
@@ -114,13 +126,15 @@ Widget wrapForTest(
 /// routine *puis* effacer sa pause *puis* recharger la liste) a besoin, à
 /// chaque passage de l'un à l'autre, d'un `pump()` pour faire avancer les
 /// microtâches de l'horloge simulée, puis de nouveau de temps réel pour la
-/// requête suivante.
+/// requête suivante. Recharger l'accueil enchaîne à lui seul quatre
+/// requêtes et une lecture des préférences : le nombre de tours compte plus
+/// que leur durée.
 ///
 /// Suppose une base déjà ouverte — voir [warmUpDatabase].
 Future<void> settleAfterDb(WidgetTester tester) async {
-  for (var round = 0; round < 5; round++) {
+  for (var round = 0; round < 12; round++) {
     await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 60)),
+      () => Future<void>.delayed(const Duration(milliseconds: 40)),
     );
     await tester.pump();
   }

@@ -104,7 +104,7 @@ void main() {
   }
 
   test(
-      'la migration v1 -> v3 ajoute unlocked_badges sans perdre les données existantes',
+      'la migration v1 -> v4 ajoute unlocked_badges sans perdre les données existantes',
       () async {
     await createOldDatabase(1);
 
@@ -126,7 +126,7 @@ void main() {
   });
 
   test(
-      'la migration v2 -> v3 conserve routines, étapes, passages et badges, dans le même ordre',
+      'la migration v2 -> v4 conserve routines, étapes, passages et badges, dans le même ordre',
       () async {
     await createOldDatabase(2);
 
@@ -141,7 +141,9 @@ void main() {
     expect(routines.first.steps.single.durationSeconds, 60);
     // Les nouvelles colonnes prennent des valeurs neutres.
     expect(routines.first.iconCodePoint, isNull);
-    expect(routines.first.reminder, isNull);
+    expect(routines.first.reminders, isEmpty);
+    expect(routines.first.steps.single.isEssential, isFalse);
+    expect(routines.first.steps.single.photoName, isNull);
 
     final history = await repository.getHistory();
     expect(history.single.status, RunStatus.completed);
@@ -151,6 +153,66 @@ void main() {
       await repository.getUnlockedBadgeKeys(),
       {'routines_completed_1'},
     );
+  });
+
+  test('la migration v3 -> v4 garde le rappel de chaque routine', () async {
+    final db = await databaseFactory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 3,
+        onCreate: (db, _) async {
+          // Schéma de la version 0.2.x publiée.
+          await db.execute('''
+            CREATE TABLE routines (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              name TEXT NOT NULL,
+              is_demo INTEGER NOT NULL DEFAULT 0,
+              order_index INTEGER NOT NULL DEFAULT 0,
+              icon_code_point INTEGER,
+              reminder_minutes INTEGER,
+              reminder_days INTEGER NOT NULL DEFAULT 0
+            )
+          ''');
+          await db.execute(_stepsV1);
+          await db.execute(_runsV1);
+          await db.execute(
+            'ALTER TABLE routine_runs ADD COLUMN active_seconds INTEGER',
+          );
+          await db.execute(_badgesV2);
+        },
+      ),
+    );
+    await db.insert('routines', {
+      'name': 'En semaine',
+      'order_index': 1,
+      'reminder_minutes': 450,
+      'reminder_days': 31, // bits 0 à 4 : lundi à vendredi
+    });
+    await db.insert('routines', {'name': 'Sans rappel', 'order_index': 0});
+    await db.insert('routines', {
+      'name': 'Heure sans jour',
+      'order_index': 2,
+      'reminder_minutes': 600,
+    });
+    await db.close();
+
+    final helper = DatabaseHelper.forTestingAtPath(path);
+    addTearDown(helper.close);
+    final repository = RoutineRepository(helper: helper);
+    final routines = await repository.getAllRoutines();
+
+    expect(
+      routines.map((r) => r.name),
+      ['Sans rappel', 'En semaine', 'Heure sans jour'],
+    );
+    expect(routines[0].reminders, isEmpty);
+    expect(routines[1].reminders.single.minutesOfDay, 450);
+    expect(routines[1].reminders.single.weekdays, {1, 2, 3, 4, 5});
+    expect(routines[2].reminders, isEmpty);
+
+    // Et la routine migrée se modifie normalement.
+    await repository.updateRoutine(routines[1].copyWith(reminders: const []));
+    expect((await repository.getAllRoutines())[1].reminders, isEmpty);
   });
 
   test('après migration, on peut créer, réordonner et compléter normalement',
@@ -196,6 +258,7 @@ void main() {
         'routine_steps',
         'routine_runs',
         'unlocked_badges',
+        'routine_reminders',
       ]) {
         final info = await db.rawQuery('PRAGMA table_info($table)');
         result[table] = {for (final row in info) row['name'] as String};

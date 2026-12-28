@@ -6,6 +6,7 @@ import '../models/badge.dart';
 import '../theme/app_theme.dart';
 import '../util/formatters.dart';
 import '../widgets/icon_tile.dart';
+import '../widgets/readable_padding.dart';
 
 /// Vitrine de tout le catalogue de badges. Un badge non débloqué se décrit
 /// par un fait neutre ("après N routines complétées"), jamais par un
@@ -54,8 +55,10 @@ class _BadgesScreenState extends State<BadgesScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           final data = snapshot.data!;
-          return ListView.builder(
+          return ReadablePadding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 32),
+            builder: (context, padding) => ListView.builder(
+            padding: padding,
             itemCount: kBadgeCatalog.length + 1,
             itemBuilder: (context, index) {
               if (index == 0) {
@@ -77,6 +80,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
                 unlockedAt: data.unlocked[badge.key],
               );
             },
+            ),
           );
         },
       ),

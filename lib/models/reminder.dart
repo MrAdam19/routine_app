@@ -44,7 +44,7 @@ class RoutineReminder {
     };
   }
 
-  /// Reconstruit un rappel depuis les deux colonnes de la table `routines`.
+  /// Reconstruit un rappel depuis les colonnes `minutes` et `days` de sa table.
   /// Renvoie `null` quand il n'y a pas d'heure ou aucun jour : un rappel
   /// sans jour ne sonnerait jamais, autant le traiter comme absent.
   static RoutineReminder? fromColumns(int? minutes, int? daysMask) {

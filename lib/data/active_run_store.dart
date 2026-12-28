@@ -17,6 +17,15 @@ class ActiveRunState {
   /// Temps déjà passé dans la routine avant cette pause (pauses exclues).
   final int elapsedSeconds;
 
+  /// Routine lancée en version courte : [stepIndex] compte alors dans les
+  /// seules étapes essentielles.
+  final bool shortVersion;
+
+  /// Heure de fin du minuteur quand une alerte a été programmée pour lui :
+  /// le temps continue alors de s'écouler même si Android ferme l'app.
+  /// `null` = le minuteur est figé à [remainingSeconds].
+  final DateTime? timerEndsAt;
+
   const ActiveRunState({
     required this.routineId,
     required this.routineName,
@@ -24,6 +33,8 @@ class ActiveRunState {
     this.remainingSeconds,
     required this.startedAt,
     this.elapsedSeconds = 0,
+    this.shortVersion = false,
+    this.timerEndsAt,
   });
 
   Map<String, Object?> toJson() => {
@@ -33,6 +44,8 @@ class ActiveRunState {
         'remainingSeconds': remainingSeconds,
         'startedAt': startedAt.toIso8601String(),
         'elapsedSeconds': elapsedSeconds,
+        'shortVersion': shortVersion,
+        'timerEndsAt': timerEndsAt?.toIso8601String(),
       };
 
   factory ActiveRunState.fromJson(Map<String, Object?> json) => ActiveRunState(
@@ -43,6 +56,11 @@ class ActiveRunState {
         startedAt: DateTime.parse(json['startedAt'] as String),
         // Absent des états enregistrés par les versions <= 0.1.1.
         elapsedSeconds: json['elapsedSeconds'] as int? ?? 0,
+        // Absents des états enregistrés par les versions <= 0.2.1.
+        shortVersion: json['shortVersion'] as bool? ?? false,
+        timerEndsAt: json['timerEndsAt'] == null
+            ? null
+            : DateTime.parse(json['timerEndsAt'] as String),
       );
 }
 

@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../models/badge.dart';
+import '../models/reminder.dart';
 import '../models/routine.dart';
 import '../models/routine_run.dart';
 import '../models/routine_step.dart';
@@ -13,7 +14,8 @@ class RoutineRepository {
   final DatabaseHelper _helper;
 
   /// Toutes les routines dans l'ordre choisi par l'utilisateur, avec leurs
-  /// étapes. Deux requêtes en tout, quel que soit le nombre de routines.
+  /// étapes et leurs rappels. Trois requêtes en tout, quel que soit le
+  /// nombre de routines.
   Future<List<Routine>> getAllRoutines() async {
     final db = await _helper.database;
     final routineMaps =
@@ -29,11 +31,24 @@ class RoutineRepository {
       stepsByRoutine.putIfAbsent(step.routineId, () => []).add(step);
     }
 
+    final remindersByRoutine = <int, List<RoutineReminder>>{};
+    for (final map in await db.query(
+      'routine_reminders',
+      orderBy: 'routine_id ASC, order_index ASC, id ASC',
+    )) {
+      final reminder = _reminderFromMap(map);
+      if (reminder == null) continue;
+      remindersByRoutine
+          .putIfAbsent(map['routine_id'] as int, () => [])
+          .add(reminder);
+    }
+
     return [
       for (final routineMap in routineMaps)
         Routine.fromMap(
           routineMap,
           steps: stepsByRoutine[routineMap['id'] as int] ?? const [],
+          reminders: remindersByRoutine[routineMap['id'] as int] ?? const [],
         ),
     ];
   }
@@ -43,8 +58,24 @@ class RoutineRepository {
     final maps = await db.query('routines', where: 'id = ?', whereArgs: [id]);
     if (maps.isEmpty) return null;
     final steps = await _stepsForRoutine(db, id);
-    return Routine.fromMap(maps.first, steps: steps);
+    final reminderMaps = await db.query(
+      'routine_reminders',
+      where: 'routine_id = ?',
+      whereArgs: [id],
+      orderBy: 'order_index ASC, id ASC',
+    );
+    return Routine.fromMap(
+      maps.first,
+      steps: steps,
+      reminders: [
+        for (final map in reminderMaps)
+          if (_reminderFromMap(map) case final reminder?) reminder,
+      ],
+    );
   }
+
+  static RoutineReminder? _reminderFromMap(Map<String, Object?> map) =>
+      RoutineReminder.fromColumns(map['minutes'] as int?, map['days'] as int?);
 
   Future<int> countRoutines() async {
     final db = await _helper.database;
@@ -65,7 +96,8 @@ class RoutineRepository {
     return stepMaps.map(RoutineStep.fromMap).toList();
   }
 
-  /// Insère une routine avec ses étapes (transaction unique). La nouvelle
+  /// Insère une routine avec ses étapes et ses rappels (transaction
+  /// unique). La nouvelle
   /// routine se place toujours en fin de liste, quel que soit son
   /// `orderIndex` d'entrée.
   Future<int> createRoutine(Routine routine) async {
@@ -81,11 +113,12 @@ class RoutineRepository {
         routine.copyWith(orderIndex: nextOrder).toMap()..remove('id'),
       );
       await _insertSteps(txn, routineId, routine.steps);
+      await _insertReminders(txn, routineId, routine.reminders);
       return routineId;
     });
   }
 
-  /// Remplace le nom, l'icône, le rappel et l'intégralité des étapes d'une
+  /// Remplace le nom, l'icône, les rappels et l'intégralité des étapes d'une
   /// routine existante. Sa position dans la liste n'est pas touchée — voir
   /// [reorderRoutines].
   Future<void> updateRoutine(Routine routine) async {
@@ -109,7 +142,33 @@ class RoutineRepository {
         whereArgs: [routineId],
       );
       await _insertSteps(txn, routineId, routine.steps);
+      await txn.delete(
+        'routine_reminders',
+        where: 'routine_id = ?',
+        whereArgs: [routineId],
+      );
+      await _insertReminders(txn, routineId, routine.reminders);
     });
+  }
+
+  Future<void> _insertReminders(
+    Transaction txn,
+    int routineId,
+    List<RoutineReminder> reminders,
+  ) async {
+    var rank = 0;
+    // Un rappel sans jour ne sonnerait jamais ; au-delà du maximum,
+    // l'éditeur n'en propose pas.
+    for (final reminder in reminders
+        .where((r) => r.weekdays.isNotEmpty)
+        .take(kMaxRemindersPerRoutine)) {
+      await txn.insert('routine_reminders', {
+        'routine_id': routineId,
+        'minutes': reminder.minutesOfDay,
+        'days': reminder.weekdaysMask,
+        'order_index': rank++,
+      });
+    }
   }
 
   /// Insère les étapes dans l'ordre de leur `orderIndex` (à égalité : dans
@@ -157,9 +216,9 @@ class RoutineRepository {
     });
   }
 
-  /// Copie une routine et ses étapes sous [newName], en fin de liste. Le
-  /// rappel n'est volontairement pas copié : deux notifications identiques
-  /// à la même heure n'aideraient personne.
+  /// Copie une routine et ses étapes sous [newName], en fin de liste. Les
+  /// rappels ne sont volontairement pas copiés : deux notifications
+  /// identiques à la même heure n'aideraient personne.
   Future<int> duplicateRoutine(int routineId, {required String newName}) async {
     final source = await getRoutine(routineId);
     if (source == null) {
@@ -179,7 +238,8 @@ class RoutineRepository {
     return db.insert('routine_runs', run.toMap()..remove('id'));
   }
 
-  Future<List<RoutineRun>> getHistory({int limit = 200}) async {
+  /// Passages du plus récent au plus ancien ; [limit] `null` = tous.
+  Future<List<RoutineRun>> getHistory({int? limit = 200}) async {
     final db = await _helper.database;
     final maps = await db.query(
       'routine_runs',
@@ -187,6 +247,83 @@ class RoutineRepository {
       limit: limit,
     );
     return maps.map(RoutineRun.fromMap).toList();
+  }
+
+  /// Passages terminés depuis [since], pour choisir la routine à proposer
+  /// sur l'accueil.
+  Future<List<RoutineRun>> getRunsSince(DateTime since) async {
+    final db = await _helper.database;
+    final maps = await db.query(
+      'routine_runs',
+      where: 'ended_at >= ?',
+      whereArgs: [since.toIso8601String()],
+      orderBy: 'ended_at DESC, id DESC',
+    );
+    return maps.map(RoutineRun.fromMap).toList();
+  }
+
+  /// Remplace tout le contenu de la base par celui d'une sauvegarde, en une
+  /// seule transaction : tout passe, ou rien ne change.
+  ///
+  /// Les `id` de [routines] ne servent qu'à y rattacher [runs] : la base
+  /// attribue les siens. Un passage dont la routine n'existe pas (supprimée
+  /// avant la sauvegarde) garde l'identifiant 0, qui n'est jamais attribué.
+  Future<void> replaceAll({
+    required List<Routine> routines,
+    required List<RoutineRun> runs,
+    required Map<String, DateTime> badges,
+  }) async {
+    final db = await _helper.database;
+    await db.transaction((txn) async {
+      await txn.delete('routines');
+      await txn.delete('routine_runs');
+      await txn.delete('unlocked_badges');
+
+      final newIds = <int, int>{};
+      for (var i = 0; i < routines.length; i++) {
+        final routine = routines[i];
+        final newId = await txn.insert(
+          'routines',
+          routine.toMap()
+            ..remove('id')
+            ..['order_index'] = i,
+        );
+        if (routine.id != null) newIds[routine.id!] = newId;
+        await _insertSteps(txn, newId, routine.steps);
+        await _insertReminders(txn, newId, routine.reminders);
+      }
+
+      // Par lots : un historique de plusieurs années compte des milliers de
+      // lignes.
+      final batch = txn.batch();
+      for (final run in runs) {
+        batch.insert(
+          'routine_runs',
+          run.toMap()
+            ..remove('id')
+            ..['routine_id'] = newIds[run.routineId] ?? 0,
+        );
+      }
+      for (final entry in badges.entries) {
+        batch.insert('unlocked_badges', {
+          'badge_key': entry.key,
+          'unlocked_at': entry.value.toIso8601String(),
+        });
+      }
+      await batch.commit(noResult: true);
+    });
+  }
+
+  /// Noms de toutes les photos utilisées par une étape.
+  Future<Set<String>> getUsedPhotoNames() async {
+    final db = await _helper.database;
+    final maps = await db.query(
+      'routine_steps',
+      distinct: true,
+      columns: ['photo_name'],
+      where: 'photo_name IS NOT NULL',
+    );
+    return {for (final map in maps) map['photo_name'] as String};
   }
 
   Future<int> countCompletedRuns() async {

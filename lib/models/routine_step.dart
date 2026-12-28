@@ -11,6 +11,15 @@ class RoutineStep {
   final int? durationSeconds;
   final int orderIndex;
 
+  /// Fait partie de la version courte de la routine, celle des jours
+  /// difficiles — voir [Routine.hasShortVersion].
+  final bool isEssential;
+
+  /// Nom de la photo affichée à la place de l'icône (voir `PhotoStore`).
+  /// L'icône reste enregistrée : elle reprend sa place si la photo est
+  /// retirée ou introuvable.
+  final String? photoName;
+
   const RoutineStep({
     this.id,
     required this.routineId,
@@ -18,6 +27,8 @@ class RoutineStep {
     this.iconCodePoint,
     this.durationSeconds,
     required this.orderIndex,
+    this.isEssential = false,
+    this.photoName,
   });
 
   bool get hasTimer => durationSeconds != null && durationSeconds! > 0;
@@ -31,6 +42,9 @@ class RoutineStep {
     int? durationSeconds,
     bool clearDuration = false,
     int? orderIndex,
+    bool? isEssential,
+    String? photoName,
+    bool clearPhoto = false,
   }) {
     return RoutineStep(
       id: id ?? this.id,
@@ -40,6 +54,8 @@ class RoutineStep {
       durationSeconds:
           clearDuration ? null : (durationSeconds ?? this.durationSeconds),
       orderIndex: orderIndex ?? this.orderIndex,
+      isEssential: isEssential ?? this.isEssential,
+      photoName: clearPhoto ? null : (photoName ?? this.photoName),
     );
   }
 
@@ -51,6 +67,8 @@ class RoutineStep {
       'icon_code_point': iconCodePoint,
       'duration_seconds': durationSeconds,
       'order_index': orderIndex,
+      'is_essential': isEssential ? 1 : 0,
+      'photo_name': photoName,
     };
   }
 
@@ -62,6 +80,8 @@ class RoutineStep {
       iconCodePoint: map['icon_code_point'] as int?,
       durationSeconds: map['duration_seconds'] as int?,
       orderIndex: map['order_index'] as int,
+      isEssential: (map['is_essential'] as int? ?? 0) == 1,
+      photoName: map['photo_name'] as String?,
     );
   }
 }

@@ -19,7 +19,7 @@ class DatabaseHelper {
   factory DatabaseHelper.forTestingAtPath(String path) => DatabaseHelper._(path);
 
   static const _dbName = 'routine_app.db';
-  static const _dbVersion = 3;
+  static const _dbVersion = 4;
 
   final String? _dbPath;
 
@@ -57,10 +57,12 @@ class DatabaseHelper {
             is_demo INTEGER NOT NULL DEFAULT 0,
             order_index INTEGER NOT NULL DEFAULT 0,
             icon_code_point INTEGER,
+            -- Remplacées par la table routine_reminders depuis la v4.
             reminder_minutes INTEGER,
             reminder_days INTEGER NOT NULL DEFAULT 0
           )
         ''');
+        await _createReminders(db);
         await db.execute('''
           CREATE TABLE routine_steps (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -69,6 +71,8 @@ class DatabaseHelper {
             icon_code_point INTEGER,
             duration_seconds INTEGER,
             order_index INTEGER NOT NULL,
+            is_essential INTEGER NOT NULL DEFAULT 0,
+            photo_name TEXT,
             FOREIGN KEY (routine_id) REFERENCES routines (id) ON DELETE CASCADE
           )
         ''');
@@ -125,12 +129,41 @@ class DatabaseHelper {
           );
           await _giveIconsToExistingDemoRoutines(db);
         }
+        if (oldVersion < 4) {
+          // Version courte, photos d'étapes, plusieurs rappels par routine.
+          await db.execute(
+            'ALTER TABLE routine_steps ADD COLUMN is_essential INTEGER NOT NULL DEFAULT 0',
+          );
+          await db.execute(
+            'ALTER TABLE routine_steps ADD COLUMN photo_name TEXT',
+          );
+          await _createReminders(db);
+          // Le rappel unique d'avant devient le premier de la liste. Les
+          // anciennes colonnes restent en place, inutilisées : on n'enlève
+          // jamais rien d'une base existante.
+          await db.execute('''
+            INSERT INTO routine_reminders (routine_id, minutes, days, order_index)
+            SELECT id, reminder_minutes, reminder_days, 0 FROM routines
+            WHERE reminder_minutes IS NOT NULL AND reminder_days != 0
+          ''');
+        }
       },
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
     );
   }
+
+  static Future<void> _createReminders(Database db) => db.execute('''
+        CREATE TABLE routine_reminders (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          routine_id INTEGER NOT NULL,
+          minutes INTEGER NOT NULL,
+          days INTEGER NOT NULL,
+          order_index INTEGER NOT NULL,
+          FOREIGN KEY (routine_id) REFERENCES routines (id) ON DELETE CASCADE
+        )
+      ''');
 
   /// Les routines d'exemple installées avant que les routines aient une
   /// icône la reçoivent ici, pour que l'accueil d'un utilisateur existant

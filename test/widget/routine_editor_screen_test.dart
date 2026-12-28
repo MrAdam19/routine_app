@@ -132,7 +132,7 @@ void main() {
       expect(routines, hasLength(1));
       expect(routines.single.name, 'Ma routine'); // espaces retirés
       expect(routines.single.steps.single.label, 'Première étape');
-      expect(routines.single.reminder, isNull);
+      expect(routines.single.reminders, isEmpty);
     });
 
     testWidgets('sauvegarder sans nom ni étape affiche un message et reste sur l\'écran',
@@ -543,7 +543,7 @@ void main() {
       expect(find.text('08:00'), findsOneWidget);
 
       await save(tester);
-      final reminder = (await savedRoutines(tester)).single.reminder;
+      final reminder = (await savedRoutines(tester)).single.reminders.single;
       expect(reminder, RoutineReminder.everyDay(hour: 8));
     });
 
@@ -561,7 +561,7 @@ void main() {
       await save(tester);
 
       expect(
-        (await savedRoutines(tester)).single.reminder!.weekdays,
+        (await savedRoutines(tester)).single.reminders.single.weekdays,
         {1, 2, 3, 4, 5},
       );
     });
@@ -584,7 +584,7 @@ void main() {
         find.text('Aucun jour choisi : le rappel ne sera pas programmé.'),
       );
       await save(tester);
-      expect((await savedRoutines(tester)).single.reminder, isNull);
+      expect((await savedRoutines(tester)).single.reminders, isEmpty);
     });
 
     testWidgets('permission refusée : le dit sans bloquer l\'enregistrement',
@@ -600,7 +600,7 @@ void main() {
         find.textContaining('Les notifications sont désactivées'),
       );
       await save(tester);
-      expect((await savedRoutines(tester)).single.reminder, isNotNull);
+      expect((await savedRoutines(tester)).single.reminders, hasLength(1));
     });
 
     testWidgets('un rappel existant est pré-rempli, et le désactiver le supprime',
@@ -612,10 +612,10 @@ void main() {
           steps: const [
             RoutineStep(routineId: 0, label: 'Se lever', orderIndex: 0),
           ],
-          reminder: RoutineReminder(
+          reminders: [RoutineReminder(
             minutesOfDay: 6 * 60 + 45,
             weekdays: const {DateTime.monday, DateTime.thursday},
-          ),
+          )],
         ),
       );
       await pumpEditor(tester, existing: existing);
@@ -644,7 +644,7 @@ void main() {
       await tester.pumpAndSettle();
       await save(tester);
 
-      expect((await savedRoutines(tester)).single.reminder, isNull);
+      expect((await savedRoutines(tester)).single.reminders, isEmpty);
     });
   });
 
@@ -664,7 +664,7 @@ void main() {
           ),
           RoutineStep(routineId: 0, label: 'Courte', orderIndex: 1),
         ],
-        reminder: RoutineReminder.everyDay(hour: 21, minute: 15),
+        reminders: [RoutineReminder.everyDay(hour: 21, minute: 15)],
       ),
     );
     await warmUpDatabase(tester, services.repository);

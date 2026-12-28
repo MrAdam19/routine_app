@@ -104,7 +104,7 @@ void main() {
       Routine(
         name: 'Matin',
         steps: const [_step],
-        reminder: RoutineReminder.everyDay(hour: 7, minute: 30),
+        reminders: [RoutineReminder.everyDay(hour: 7, minute: 30)],
       ),
     );
 
@@ -130,6 +130,9 @@ void main() {
 
     await tester.tap(find.text('Remettre les routines d\'exemple'));
     await tester.pump();
+    await settleAfterDb(tester);
+    // Trois routines et leurs étapes, écrites une à une : plus d'allers et
+    // retours avec la base qu'une seule attente n'en laisse passer.
     await settleAfterDb(tester);
 
     expect(find.text('Routine du matin'), findsOneWidget);
@@ -354,6 +357,9 @@ void main() {
 
   testWidgets('"Descendre" et "Monter" réordonnent la liste durablement',
       (tester) async {
+    // Sans la carte « Maintenant », qui sort une routine de la liste (voir
+    // home_now_card_test.dart).
+    await services.settings.setShowSuggestion(false);
     for (final name in ['A', 'B', 'C']) {
       await create(tester, Routine(name: name, steps: const [_step]));
     }
@@ -379,6 +385,7 @@ void main() {
 
   testWidgets('la première routine ne propose pas "Monter", la dernière pas "Descendre"',
       (tester) async {
+    await services.settings.setShowSuggestion(false);
     await create(tester, const Routine(name: 'A', steps: [_step]));
     await create(tester, const Routine(name: 'B', steps: [_step]));
     await pumpHome(tester);
@@ -400,10 +407,10 @@ void main() {
       Routine(
         name: 'Matin',
         steps: const [_step],
-        reminder: RoutineReminder(
+        reminders: [RoutineReminder(
           minutesOfDay: 8 * 60,
           weekdays: const {DateTime.monday, DateTime.tuesday},
-        ),
+        )],
       ),
     );
     await create(tester, const Routine(name: 'Sans rappel', steps: [_step]));
@@ -478,7 +485,7 @@ void main() {
       Routine(
         name: 'Une routine au nom vraiment très long pour vérifier le retour à la ligne',
         steps: _twoSteps,
-        reminder: RoutineReminder.everyDay(hour: 7, minute: 30),
+        reminders: [RoutineReminder.everyDay(hour: 7, minute: 30)],
       ),
     );
     await real(

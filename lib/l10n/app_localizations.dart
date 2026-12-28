@@ -128,6 +128,12 @@ abstract class AppLocalizations {
   /// **'Enregistrer'**
   String get commonSave;
 
+  /// No description provided for @commonShortVersion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Version courte'**
+  String get commonShortVersion;
+
   /// No description provided for @stepCount.
   ///
   /// In fr, this message translates to:
@@ -260,6 +266,30 @@ abstract class AppLocalizations {
   /// **'Options de « {name} »'**
   String homeRoutineMenu(String name);
 
+  /// No description provided for @homeNowTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Maintenant'**
+  String get homeNowTitle;
+
+  /// No description provided for @homeNowStart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Commencer'**
+  String get homeNowStart;
+
+  /// No description provided for @homeOthersTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autres routines'**
+  String get homeOthersTitle;
+
+  /// No description provided for @homeStartShortVersion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Version courte de « {name} »'**
+  String homeStartShortVersion(String name);
+
   /// No description provided for @editorTitleNew.
   ///
   /// In fr, this message translates to:
@@ -338,6 +368,60 @@ abstract class AppLocalizations {
   /// **'Icône'**
   String get editorIconChip;
 
+  /// No description provided for @editorEssentialChip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Essentielle'**
+  String get editorEssentialChip;
+
+  /// No description provided for @editorEssentialHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les étapes essentielles forment la version courte, pour les jours difficiles.'**
+  String get editorEssentialHint;
+
+  /// No description provided for @editorPhotoChip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo'**
+  String get editorPhotoChip;
+
+  /// No description provided for @editorPhotoTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo de l\'étape'**
+  String get editorPhotoTitle;
+
+  /// No description provided for @editorPhotoHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Elle remplace l\'icône et reste sur cet appareil.'**
+  String get editorPhotoHint;
+
+  /// No description provided for @editorPhotoGallery.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir une photo'**
+  String get editorPhotoGallery;
+
+  /// No description provided for @editorPhotoCamera.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prendre une photo'**
+  String get editorPhotoCamera;
+
+  /// No description provided for @editorPhotoRemove.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer la photo'**
+  String get editorPhotoRemove;
+
+  /// No description provided for @editorPhotoUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette photo n\'a pas pu être utilisée.'**
+  String get editorPhotoUnavailable;
+
   /// No description provided for @editorValidationMessage.
   ///
   /// In fr, this message translates to:
@@ -389,7 +473,7 @@ abstract class AppLocalizations {
   /// No description provided for @editorReminderTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Rappel'**
+  /// **'Rappels'**
   String get editorReminderTitle;
 
   /// No description provided for @editorReminderSwitch.
@@ -409,6 +493,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Heure'**
   String get editorReminderTime;
+
+  /// No description provided for @editorReminderAdd.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un rappel'**
+  String get editorReminderAdd;
+
+  /// No description provided for @editorReminderRemove.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer ce rappel'**
+  String get editorReminderRemove;
 
   /// No description provided for @editorReminderNoDays.
   ///
@@ -500,6 +596,36 @@ abstract class AppLocalizations {
   /// **'Notification à l\'heure choisie pour une routine.'**
   String get reminderChannelDescription;
 
+  /// No description provided for @reminderActionStart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Commencer'**
+  String get reminderActionStart;
+
+  /// No description provided for @reminderActionSnooze.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans 10 min'**
+  String get reminderActionSnooze;
+
+  /// No description provided for @timerAlertBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Étape en cours : {step}'**
+  String timerAlertBody(String step);
+
+  /// No description provided for @timerAlertChannelName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fin de minuteur'**
+  String get timerAlertChannelName;
+
+  /// No description provided for @timerAlertChannelDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prévient quand un minuteur se termine alors que l\'appli n\'est pas à l\'écran.'**
+  String get timerAlertChannelDescription;
+
   /// No description provided for @playerStepOf.
   ///
   /// In fr, this message translates to:
@@ -547,6 +673,42 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'+ 1 min'**
   String get playerAddMinute;
+
+  /// No description provided for @playerSwitchToShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Passer à la version courte'**
+  String get playerSwitchToShort;
+
+  /// No description provided for @timerAlertOfferTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous prévenir la prochaine fois ?'**
+  String get timerAlertOfferTitle;
+
+  /// No description provided for @timerAlertOfferBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le minuteur s\'est terminé pendant que l\'appli n\'était pas à l\'écran. Une notification peut vous prévenir, même écran éteint. Android vous demandera peut-être de l\'autoriser.'**
+  String get timerAlertOfferBody;
+
+  /// No description provided for @timerAlertOfferDecline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non merci'**
+  String get timerAlertOfferDecline;
+
+  /// No description provided for @timerAlertOfferAccept.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activer'**
+  String get timerAlertOfferAccept;
+
+  /// No description provided for @timerAlertDenied.
+  ///
+  /// In fr, this message translates to:
+  /// **'Android ne l\'a pas autorisé : rien ne change. Vous pourrez réessayer dans les réglages.'**
+  String get timerAlertDenied;
 
   /// No description provided for @playerNoSteps.
   ///
@@ -764,6 +926,24 @@ abstract class AppLocalizations {
   /// **'Système'**
   String get settingsLanguageSystem;
 
+  /// No description provided for @settingsSectionHome.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accueil'**
+  String get settingsSectionHome;
+
+  /// No description provided for @settingsShowSuggestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Proposer une routine'**
+  String get settingsShowSuggestion;
+
+  /// No description provided for @settingsShowSuggestionHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une carte « Maintenant » en haut de l\'accueil, selon l\'heure et vos habitudes.'**
+  String get settingsShowSuggestionHint;
+
   /// No description provided for @settingsSectionPlayer.
   ///
   /// In fr, this message translates to:
@@ -811,6 +991,42 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Vibrations'**
   String get settingsHaptics;
+
+  /// No description provided for @settingsTimerAlert.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fin de minuteur, écran éteint'**
+  String get settingsTimerAlert;
+
+  /// No description provided for @settingsTimerAlertHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une notification si un minuteur se termine quand l\'appli n\'est pas à l\'écran.'**
+  String get settingsTimerAlertHint;
+
+  /// No description provided for @settingsTimerAlertMissing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Android ne l\'autorise pas pour l\'instant. Désactivez puis réactivez ce réglage pour réessayer.'**
+  String get settingsTimerAlertMissing;
+
+  /// No description provided for @settingsSpeakSteps.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lire les étapes à voix haute'**
+  String get settingsSpeakSteps;
+
+  /// No description provided for @settingsSpeakStepsHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avec la voix de l\'appareil, sans connexion.'**
+  String get settingsSpeakStepsHint;
+
+  /// No description provided for @settingsSpeakStepsUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune voix hors ligne n\'est installée pour cette langue. Vous pouvez en ajouter une dans les réglages Android, sous « Synthèse vocale ».'**
+  String get settingsSpeakStepsUnavailable;
 
   /// No description provided for @settingsCelebrations.
   ///
@@ -871,6 +1087,114 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Chaque rappel se règle dans la routine concernée. Un rappel peut arriver avec quelques minutes d\'écart.'**
   String get settingsRemindersHint;
+
+  /// No description provided for @settingsSectionBackup.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarde'**
+  String get settingsSectionBackup;
+
+  /// No description provided for @settingsBackupSave.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer une sauvegarde'**
+  String get settingsBackupSave;
+
+  /// No description provided for @settingsBackupSaveHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un fichier avec vos routines, photos, historique et badges. Vous choisissez où le garder.'**
+  String get settingsBackupSaveHint;
+
+  /// No description provided for @settingsBackupRestore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Restaurer une sauvegarde'**
+  String get settingsBackupRestore;
+
+  /// No description provided for @settingsBackupRestoreHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remplace le contenu de l\'appli par celui du fichier.'**
+  String get settingsBackupRestoreHint;
+
+  /// No description provided for @backupSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarde enregistrée.'**
+  String get backupSaved;
+
+  /// No description provided for @backupSaveFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'La sauvegarde n\'a pas pu être enregistrée.'**
+  String get backupSaveFailed;
+
+  /// No description provided for @backupConfirmTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remplacer par cette sauvegarde ?'**
+  String get backupConfirmTitle;
+
+  /// No description provided for @backupConfirmBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarde du {date} : {routines}, {runs}. Tout ce qui est dans l\'appli en ce moment sera remplacé.'**
+  String backupConfirmBody(String date, String routines, String runs);
+
+  /// No description provided for @backupRoutineCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{aucune routine} =1{1 routine} other{{count} routines}}'**
+  String backupRoutineCount(int count);
+
+  /// No description provided for @backupRunCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{aucun passage} =1{1 passage} other{{count} passages}}'**
+  String backupRunCount(int count);
+
+  /// No description provided for @backupConfirmReplace.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remplacer'**
+  String get backupConfirmReplace;
+
+  /// No description provided for @backupRestored.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarde restaurée.'**
+  String get backupRestored;
+
+  /// No description provided for @backupErrorNotABackup.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier n\'est pas une sauvegarde de cette appli. Rien n\'a changé.'**
+  String get backupErrorNotABackup;
+
+  /// No description provided for @backupErrorNewer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette sauvegarde vient d\'une version plus récente de l\'appli. Mettez l\'appli à jour, puis réessayez. Rien n\'a changé.'**
+  String get backupErrorNewer;
+
+  /// No description provided for @backupErrorCorrupted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier est abîmé et ne peut pas être restauré. Rien n\'a changé.'**
+  String get backupErrorCorrupted;
+
+  /// No description provided for @backupErrorTooLarge.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier est trop gros pour être une sauvegarde de cette appli. Rien n\'a changé.'**
+  String get backupErrorTooLarge;
+
+  /// No description provided for @backupRestoreFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'La restauration n\'a pas abouti. Rien n\'a changé.'**
+  String get backupRestoreFailed;
 
   /// No description provided for @settingsSectionAbout.
   ///

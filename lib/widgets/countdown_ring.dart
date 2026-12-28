@@ -14,12 +14,17 @@ class CountdownRing extends StatelessWidget {
   const CountdownRing({
     super.key,
     required this.icon,
+    this.image,
     this.fractionRemaining,
     this.size = 220,
     this.animate = true,
   });
 
   final IconData icon;
+
+  /// Photo de l'étape, affichée à la place de [icon] ; `null` (ou photo
+  /// illisible) = l'icône.
+  final ImageProvider? image;
 
   /// Part du minuteur encore à écouler, de 1 (plein) à 0 (terminé) ;
   /// `null` pour une étape sans minuteur.
@@ -36,7 +41,7 @@ class CountdownRing extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final fraction = fractionRemaining?.clamp(0.0, 1.0);
 
-    final disc = Container(
+    final iconDisc = Container(
       width: size * 0.74,
       height: size * 0.74,
       decoration: BoxDecoration(
@@ -49,6 +54,21 @@ class CountdownRing extends StatelessWidget {
         color: palette.iconTileForeground,
       ),
     );
+    final image = this.image;
+    final Widget disc = image == null
+        ? iconDisc
+        : Image(
+            image: image,
+            // Un peu plus grande que le disque d'une icône : une photo a
+            // besoin de place pour être reconnue.
+            width: size * 0.86,
+            height: size * 0.86,
+            fit: BoxFit.cover,
+            excludeFromSemantics: true,
+            gaplessPlayback: true,
+            frameBuilder: (context, child, frame, wasSync) => ClipOval(child: child),
+            errorBuilder: (context, error, stackTrace) => iconDisc,
+          );
 
     if (fraction == null) {
       return SizedBox(

@@ -1,6 +1,9 @@
 import 'reminder.dart';
 import 'routine_step.dart';
 
+/// Au-delà, ce ne serait plus un rappel mais du bruit.
+const int kMaxRemindersPerRoutine = 5;
+
 class Routine {
   final int? id;
   final String name;
@@ -16,8 +19,9 @@ class Routine {
   /// Icône de la routine sur l'accueil — voir `kRoutineIconChoices`.
   final int? iconCodePoint;
 
-  /// Rappel hebdomadaire optionnel ; `null` = aucun rappel.
-  final RoutineReminder? reminder;
+  /// Rappels hebdomadaires, dans l'ordre où la personne les a ajoutés ;
+  /// vide = aucun rappel.
+  final List<RoutineReminder> reminders;
 
   final List<RoutineStep> steps;
 
@@ -27,7 +31,7 @@ class Routine {
     this.isDemo = false,
     this.orderIndex = 0,
     this.iconCodePoint,
-    this.reminder,
+    this.reminders = const [],
     this.steps = const [],
   });
 
@@ -46,6 +50,17 @@ class Routine {
   /// Nombre d'étapes qui ont un minuteur.
   int get timedStepCount => steps.where((s) => s.hasTimer).length;
 
+  /// Les étapes marquées "essentielles", dans l'ordre.
+  List<RoutineStep> get essentialSteps =>
+      [for (final step in steps) if (step.isEssential) step];
+
+  /// Une version courte n'existe que si elle est réellement plus courte :
+  /// aucune étape essentielle, ou toutes, et il n'y a rien à proposer.
+  bool get hasShortVersion {
+    final essential = steps.where((s) => s.isEssential).length;
+    return essential > 0 && essential < steps.length;
+  }
+
   Routine copyWith({
     int? id,
     String? name,
@@ -53,8 +68,7 @@ class Routine {
     int? orderIndex,
     int? iconCodePoint,
     bool clearIcon = false,
-    RoutineReminder? reminder,
-    bool clearReminder = false,
+    List<RoutineReminder>? reminders,
     List<RoutineStep>? steps,
   }) {
     return Routine(
@@ -63,11 +77,13 @@ class Routine {
       isDemo: isDemo ?? this.isDemo,
       orderIndex: orderIndex ?? this.orderIndex,
       iconCodePoint: clearIcon ? null : (iconCodePoint ?? this.iconCodePoint),
-      reminder: clearReminder ? null : (reminder ?? this.reminder),
+      reminders: reminders ?? this.reminders,
       steps: steps ?? this.steps,
     );
   }
 
+  /// Colonnes de la table `routines` seulement : les étapes et les rappels
+  /// ont chacun leur table.
   Map<String, Object?> toMap() {
     return {
       'id': id,
@@ -75,22 +91,21 @@ class Routine {
       'is_demo': isDemo ? 1 : 0,
       'order_index': orderIndex,
       'icon_code_point': iconCodePoint,
-      'reminder_minutes': reminder?.minutesOfDay,
-      'reminder_days': reminder?.weekdaysMask ?? 0,
     };
   }
 
-  factory Routine.fromMap(Map<String, Object?> map, {List<RoutineStep>? steps}) {
+  factory Routine.fromMap(
+    Map<String, Object?> map, {
+    List<RoutineStep>? steps,
+    List<RoutineReminder>? reminders,
+  }) {
     return Routine(
       id: map['id'] as int?,
       name: map['name'] as String,
       isDemo: (map['is_demo'] as int? ?? 0) == 1,
       orderIndex: map['order_index'] as int? ?? 0,
       iconCodePoint: map['icon_code_point'] as int?,
-      reminder: RoutineReminder.fromColumns(
-        map['reminder_minutes'] as int?,
-        map['reminder_days'] as int?,
-      ),
+      reminders: reminders ?? const [],
       steps: steps ?? const [],
     );
   }

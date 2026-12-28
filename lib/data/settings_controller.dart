@@ -23,6 +23,11 @@ class SettingsController extends ChangeNotifier {
     controller._hapticsEnabled = prefs.getBool(_kHaptics) ?? true;
     controller._showRemainingTime = prefs.getBool(_kShowRemainingTime) ?? true;
     controller._celebrationsEnabled = prefs.getBool(_kCelebrations) ?? true;
+    controller._showSuggestion = prefs.getBool(_kShowSuggestion) ?? true;
+    controller._speakSteps = prefs.getBool(_kSpeakSteps) ?? false;
+    controller._timerAlertEnabled = prefs.getBool(_kTimerAlert) ?? false;
+    controller._timerAlertOffered =
+        prefs.getBool(_kTimerAlertOffered) ?? false;
     return controller;
   }
 
@@ -33,6 +38,10 @@ class SettingsController extends ChangeNotifier {
   static const _kHaptics = 'settings_haptics';
   static const _kShowRemainingTime = 'settings_show_remaining_time';
   static const _kCelebrations = 'settings_celebrations';
+  static const _kShowSuggestion = 'settings_show_suggestion';
+  static const _kSpeakSteps = 'settings_speak_steps';
+  static const _kTimerAlert = 'settings_timer_alert';
+  static const _kTimerAlertOffered = 'timer_alert_offered';
 
   final SharedPreferences? _prefs;
 
@@ -43,6 +52,10 @@ class SettingsController extends ChangeNotifier {
   bool _hapticsEnabled = true;
   bool _showRemainingTime = true;
   bool _celebrationsEnabled = true;
+  bool _showSuggestion = true;
+  bool _speakSteps = false;
+  bool _timerAlertEnabled = false;
+  bool _timerAlertOffered = false;
 
   /// Clair, sombre, ou comme le système.
   ThemeMode get themeMode => _themeMode;
@@ -65,6 +78,21 @@ class SettingsController extends ChangeNotifier {
 
   /// Confettis au déblocage d'un badge.
   bool get celebrationsEnabled => _celebrationsEnabled;
+
+  /// Carte "Maintenant" en haut de l'accueil.
+  bool get showSuggestion => _showSuggestion;
+
+  /// Lit à voix haute le nom de chaque étape. Désactivé au départ : une voix
+  /// qui se met à parler sans qu'on l'ait demandé serait une mauvaise
+  /// surprise.
+  bool get speakSteps => _speakSteps;
+
+  /// Notification de fin de minuteur quand l'app n'est pas à l'écran.
+  /// Désactivée au départ : elle demande une autorisation de plus.
+  bool get timerAlertEnabled => _timerAlertEnabled;
+
+  /// L'alerte ci-dessus a déjà été proposée une fois ; on n'insiste pas.
+  bool get timerAlertOffered => _timerAlertOffered;
 
   Future<void> setThemeMode(ThemeMode mode) async {
     if (mode == _themeMode) return;
@@ -105,6 +133,30 @@ class SettingsController extends ChangeNotifier {
         value,
         () => _celebrationsEnabled,
         (v) => _celebrationsEnabled = v,
+      );
+
+  Future<void> setShowSuggestion(bool value) => _setBool(
+        _kShowSuggestion,
+        value,
+        () => _showSuggestion,
+        (v) => _showSuggestion = v,
+      );
+
+  Future<void> setSpeakSteps(bool value) =>
+      _setBool(_kSpeakSteps, value, () => _speakSteps, (v) => _speakSteps = v);
+
+  Future<void> setTimerAlertEnabled(bool value) => _setBool(
+        _kTimerAlert,
+        value,
+        () => _timerAlertEnabled,
+        (v) => _timerAlertEnabled = v,
+      );
+
+  Future<void> setTimerAlertOffered(bool value) => _setBool(
+        _kTimerAlertOffered,
+        value,
+        () => _timerAlertOffered,
+        (v) => _timerAlertOffered = v,
       );
 
   Future<void> _setBool(

@@ -22,10 +22,10 @@ void main() {
           id: 4,
           name: 'Matin',
           steps: _oneStep,
-          reminder: RoutineReminder(
+          reminders: [RoutineReminder(
             minutesOfDay: 7 * 60 + 30,
             weekdays: const {DateTime.friday, DateTime.monday},
-          ),
+          )],
         ),
       ]);
 
@@ -40,8 +40,8 @@ void main() {
     test('une routine non enregistrée ou sans étape est ignorée', () {
       final reminder = RoutineReminder.everyDay(hour: 8);
       final plan = planReminders([
-        Routine(name: 'Sans id', steps: _oneStep, reminder: reminder),
-        Routine(id: 2, name: 'Sans étape', reminder: reminder),
+        Routine(name: 'Sans id', steps: _oneStep, reminders: [reminder]),
+        Routine(id: 2, name: 'Sans étape', reminders: [reminder]),
       ]);
 
       expect(plan, isEmpty);
@@ -54,7 +54,7 @@ void main() {
             id: id,
             name: 'R$id',
             steps: _oneStep,
-            reminder: RoutineReminder.everyDay(hour: 8),
+            reminders: [RoutineReminder.everyDay(hour: 8)],
           ),
       ]);
 
@@ -65,12 +65,80 @@ void main() {
     test('l\'identifiant de notification permet de retrouver la routine', () {
       for (final routineId in [1, 7, 8, 123]) {
         for (var weekday = 1; weekday <= 7; weekday++) {
-          expect(
-            routineIdFromNotificationId(
-              reminderNotificationId(routineId, weekday),
+          for (var index = 0; index < kMaxRemindersPerRoutine; index++) {
+            expect(
+              routineIdFromNotificationId(
+                reminderNotificationId(routineId, index, weekday),
+              ),
+              routineId,
+            );
+          }
+        }
+        expect(
+          routineIdFromNotificationId(snoozeNotificationId(routineId)),
+          routineId,
+        );
+      }
+    });
+
+    test('plusieurs rappels : un identifiant chacun, jamais celui du report '
+        'ni du minuteur', () {
+      final plan = planReminders([
+        for (var id = 1; id <= 20; id++)
+          Routine(
+            id: id,
+            name: 'R$id',
+            steps: _oneStep,
+            reminders: [
+              for (var hour = 8; hour < 8 + kMaxRemindersPerRoutine; hour++)
+                RoutineReminder.everyDay(hour: hour),
+            ],
+          ),
+      ]);
+
+      final ids = plan.map((p) => p.notificationId).toSet();
+      expect(ids, hasLength(20 * kMaxRemindersPerRoutine * 7));
+      expect(ids, isNot(contains(kTimerNotificationId)));
+      for (var id = 1; id <= 20; id++) {
+        expect(ids, isNot(contains(snoozeNotificationId(id))));
+      }
+    });
+
+    test('deux rappels à la même heure le même jour n\'en font qu\'un', () {
+      final plan = planReminders([
+        Routine(
+          id: 1,
+          name: 'A',
+          steps: _oneStep,
+          reminders: [
+            RoutineReminder.everyDay(hour: 8),
+            RoutineReminder(
+              minutesOfDay: 8 * 60,
+              weekdays: const {DateTime.monday},
             ),
-            routineId,
-          );
+          ],
+        ),
+      ]);
+
+      expect(plan, hasLength(7));
+    });
+
+    test('la synchronisation retire l\'ancien, garde un report et le minuteur',
+        () {
+      final planned = {reminderNotificationId(3, 0, 1)};
+      bool stale(int id) => isStaleNotification(id, planned, {3});
+
+      expect(stale(reminderNotificationId(3, 0, 1)), isFalse);
+      expect(stale(reminderNotificationId(3, 1, 1)), isTrue);
+      expect(stale(kTimerNotificationId), isFalse);
+      expect(stale(snoozeNotificationId(3)), isFalse);
+      // Routine supprimée : son report n'a plus de sens.
+      expect(stale(snoozeNotificationId(4)), isTrue);
+      // Identifiants de la version 0.2.1 (routine × 8 + jour).
+      for (var routineId = 1; routineId <= 60; routineId++) {
+        for (var day = 1; day <= 7; day++) {
+          final old = routineId * 8 + day;
+          expect(stale(old), !planned.contains(old), reason: 'id $old');
         }
       }
     });
@@ -81,7 +149,7 @@ void main() {
               id: 1,
               name: 'A',
               steps: _oneStep,
-              reminder: RoutineReminder.everyDay(hour: 9),
+              reminders: [RoutineReminder.everyDay(hour: 9)],
             ),
           ];
 
@@ -189,11 +257,13 @@ void main() {
             id: 1,
             name: 'A',
             steps: _oneStep,
-            reminder: RoutineReminder.everyDay(hour: 9),
+            reminders: [RoutineReminder.everyDay(hour: 9)],
           ),
         ],
         const ReminderTexts(
           body: 'b',
+          startLabel: 's',
+          snoozeLabel: 'z',
           channelName: 'c',
           channelDescription: 'd',
         ),

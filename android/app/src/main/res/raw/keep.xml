@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- L'icône de notification n'est référencée que par son nom depuis Dart :
-     sans cette règle, le rétrécissement de ressources de R8 la supprimerait
-     du build release et les rappels échoueraient silencieusement. -->
+<!-- L'icône et le carillon des notifications ne sont référencés que par leur
+     nom depuis Dart : sans cette règle, le rétrécissement de ressources de
+     R8 les supprimerait du build release et les notifications échoueraient
+     silencieusement. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_stat_routine" />
+    tools:keep="@drawable/ic_stat_routine,@raw/timer_end" />

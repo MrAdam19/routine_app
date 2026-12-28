@@ -51,7 +51,7 @@ void main() {
         for (final step in template.steps) {
           expect(step.fr.trim(), isNotEmpty, reason: template.key);
           expect(step.en.trim(), isNotEmpty, reason: template.key);
-          final duration = step.durationSeconds;
+          final duration = step.seconds;
           if (duration != null) expect(duration, greaterThan(0));
         }
       }
@@ -68,6 +68,21 @@ void main() {
               reason: 'icône de "${step.fr}" (${template.key})');
         }
       }
+    });
+
+    test('seize modèles, dont la version courte est utile là où elle existe',
+        () {
+      expect(kRoutineTemplates, hasLength(16));
+      for (final key in ['morning', 'evening', 'shower', 'quick_tidy']) {
+        expect(templateByKey(key).toRoutine('fr').hasShortVersion, isTrue,
+            reason: key);
+      }
+      // Oublier son portefeuille n'aide personne : cette liste-là n'a pas
+      // de version courte.
+      expect(
+        templateByKey('leaving_home').toRoutine('fr').hasShortVersion,
+        isFalse,
+      );
     });
 
     test('les routines de démo désignent des modèles existants', () {

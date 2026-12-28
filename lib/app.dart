@@ -42,7 +42,8 @@ class RoutineApp extends StatelessWidget {
 }
 
 /// Prépare ce qui doit l'être avant d'afficher l'accueil : routines de démo
-/// au tout premier lancement, et initialisation des rappels.
+/// au tout premier lancement, initialisation des rappels, et ménage des
+/// photos qui ne servent plus.
 class _Bootstrap extends StatefulWidget {
   const _Bootstrap({required this.services});
 
@@ -69,6 +70,11 @@ class _BootstrapState extends State<_Bootstrap> {
       languageCode: languageCode,
     );
     await widget.services.reminders.init();
+    // Au démarrage seulement : aucun éditeur n'est ouvert, donc toute photo
+    // absente de la base est vraiment abandonnée.
+    await widget.services.photos.deleteUnreferenced(
+      await widget.services.repository.getUsedPhotoNames(),
+    );
   }
 
   @override

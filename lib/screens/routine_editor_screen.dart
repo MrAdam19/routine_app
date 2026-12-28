@@ -6,12 +6,14 @@ import '../models/reminder.dart';
 import '../models/routine.dart';
 import '../models/routine_step.dart';
 import '../services/app_services.dart';
+import '../services/photo_store.dart';
 import '../theme/app_theme.dart';
 import '../theme/routine_icons.dart';
 import '../util/formatters.dart';
 import '../widgets/duration_picker.dart';
 import '../widgets/icon_picker.dart';
 import '../widgets/icon_tile.dart';
+import '../widgets/readable_padding.dart';
 
 class RoutineEditorScreen extends StatefulWidget {
   const RoutineEditorScreen({
@@ -33,6 +35,8 @@ class _EditableStep {
     required String label,
     this.iconCodePoint,
     this.durationSeconds,
+    this.isEssential = false,
+    this.photoName,
   }) : labelController = TextEditingController(text: label);
 
   final int? id;
@@ -40,6 +44,8 @@ class _EditableStep {
   final FocusNode focusNode = FocusNode();
   int? iconCodePoint;
   int? durationSeconds;
+  bool isEssential;
+  String? photoName;
 
   void dispose() {
     labelController.dispose();
@@ -47,14 +53,27 @@ class _EditableStep {
   }
 }
 
+class _EditableReminder {
+  _EditableReminder({
+    this.minutes = 8 * 60,
+    this.days = RoutineReminder.allWeekdays,
+  });
+
+  int minutes;
+  Set<int> days;
+}
+
+enum _PhotoAction { gallery, camera, remove }
+
 class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
   late final TextEditingController _nameController;
   late List<_EditableStep> _steps;
   int? _iconCodePoint;
 
+  /// Interrupteur général : le couper garde [_reminders] à l'écran si on
+  /// change d'avis, mais n'en enregistre aucun.
   bool _reminderEnabled = false;
-  int _reminderMinutes = 8 * 60;
-  Set<int> _reminderDays = RoutineReminder.allWeekdays;
+  late final List<_EditableReminder> _reminders;
   bool _notificationsDenied = false;
 
   bool _saving = false;
@@ -77,15 +96,19 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
                   label: s.label,
                   iconCodePoint: s.iconCodePoint,
                   durationSeconds: s.durationSeconds,
+                  isEssential: s.isEssential,
+                  photoName: s.photoName,
                 ))
             .toList();
 
-    final reminder = existing?.reminder;
-    if (reminder != null) {
-      _reminderEnabled = true;
-      _reminderMinutes = reminder.minutesOfDay;
-      _reminderDays = reminder.weekdays;
-    }
+    final reminders = existing?.reminders ?? const <RoutineReminder>[];
+    _reminderEnabled = reminders.isNotEmpty;
+    _reminders = reminders.isEmpty
+        ? [_EditableReminder()]
+        : [
+            for (final r in reminders)
+              _EditableReminder(minutes: r.minutesOfDay, days: r.weekdays),
+          ];
     _initialSignature = _signature();
   }
 
@@ -108,13 +131,29 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
     for (final step in _steps) {
       final label = step.labelController.text.trim();
       if (label.isEmpty) continue;
-      buffer.write('$label~${step.iconCodePoint}~${step.durationSeconds};');
+      buffer.write(
+        '$label~${step.iconCodePoint}~${step.durationSeconds}'
+        '~${step.isEssential}~${step.photoName};',
+      );
     }
-    if (_reminderEnabled && _reminderDays.isNotEmpty) {
-      final days = _reminderDays.toList()..sort();
-      buffer.write('|$_reminderMinutes@$days');
+    for (final reminder in _validReminders()) {
+      final days = reminder.weekdays.toList()..sort();
+      buffer.write('|${reminder.minutesOfDay}@$days');
     }
     return buffer.toString();
+  }
+
+  /// Ce qui sera enregistré : ni rappel sans jour, ni doublon.
+  List<RoutineReminder> _validReminders() {
+    if (!_reminderEnabled) return const [];
+    final result = <RoutineReminder>[];
+    for (final item in _reminders) {
+      if (item.days.isEmpty) continue;
+      final reminder =
+          RoutineReminder(minutesOfDay: item.minutes, weekdays: item.days);
+      if (!result.contains(reminder)) result.add(reminder);
+    }
+    return result;
   }
 
   bool get _hasChanges => _signature() != _initialSignature;
@@ -169,6 +208,68 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
     setState(() => step.durationSeconds = choice.seconds);
   }
 
+  Future<void> _pickPhoto(_EditableStep step) async {
+    final l = AppLocalizations.of(context);
+    final action = await showModalBottomSheet<_PhotoAction>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              l.editorPhotoTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
+              child: Text(l.editorPhotoHint, textAlign: TextAlign.center),
+            ),
+            ListTile(
+              key: const ValueKey('photo-gallery'),
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(l.editorPhotoGallery),
+              onTap: () => Navigator.of(context).pop(_PhotoAction.gallery),
+            ),
+            ListTile(
+              key: const ValueKey('photo-camera'),
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text(l.editorPhotoCamera),
+              onTap: () => Navigator.of(context).pop(_PhotoAction.camera),
+            ),
+            if (step.photoName != null)
+              ListTile(
+                key: const ValueKey('photo-remove'),
+                leading: const Icon(Icons.hide_image_outlined),
+                title: Text(l.editorPhotoRemove),
+                onTap: () => Navigator.of(context).pop(_PhotoAction.remove),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (action == null || !mounted) return;
+    if (action == _PhotoAction.remove) {
+      // Le fichier, lui, reste jusqu'au prochain démarrage : tant que rien
+      // n'est enregistré, la routine s'en sert encore.
+      setState(() => step.photoName = null);
+      return;
+    }
+    try {
+      final name = await widget.services.photos.pick(
+        action == _PhotoAction.camera
+            ? PhotoOrigin.camera
+            : PhotoOrigin.gallery,
+      );
+      if (name != null && mounted) setState(() => step.photoName = name);
+    } on PhotoUnavailableException catch (error) {
+      debugPrint('$error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l.editorPhotoUnavailable)));
+    }
+  }
+
   Future<void> _pickTemplate() async {
     final languageCode = Localizations.localeOf(context).languageCode;
     final template = await showModalBottomSheet<RoutineTemplate>(
@@ -214,6 +315,7 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
             label: step.label,
             iconCodePoint: step.iconCodePoint,
             durationSeconds: step.durationSeconds,
+            isEssential: step.isEssential,
           ),
       ];
     });
@@ -227,8 +329,8 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
   Future<void> _setReminderEnabled(bool enabled) async {
     setState(() {
       _reminderEnabled = enabled;
-      if (enabled && _reminderDays.isEmpty) {
-        _reminderDays = RoutineReminder.allWeekdays;
+      if (enabled && _reminders.every((r) => r.days.isEmpty)) {
+        _reminders.first.days = RoutineReminder.allWeekdays;
       }
     });
     if (!enabled) return;
@@ -238,25 +340,42 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
     if (mounted) setState(() => _notificationsDenied = !granted);
   }
 
-  Future<void> _pickReminderTime() async {
+  Future<void> _pickReminderTime(_EditableReminder reminder) async {
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(
-        hour: _reminderMinutes ~/ 60,
-        minute: _reminderMinutes % 60,
+        hour: reminder.minutes ~/ 60,
+        minute: reminder.minutes % 60,
       ),
     );
-    if (picked == null) return;
-    setState(() => _reminderMinutes = picked.hour * 60 + picked.minute);
+    if (picked == null || !mounted) return;
+    setState(() => reminder.minutes = picked.hour * 60 + picked.minute);
   }
 
-  void _toggleReminderDay(int weekday) {
+  void _toggleReminderDay(_EditableReminder reminder, int weekday) {
     setState(() {
-      final days = {..._reminderDays};
+      final days = {...reminder.days};
       if (!days.remove(weekday)) days.add(weekday);
-      _reminderDays = days;
+      reminder.days = days;
     });
   }
+
+  void _addReminder() {
+    // Mêmes jours que le dernier, le soir plutôt que le matin : un second
+    // rappel sert le plus souvent à un autre moment de la journée.
+    final last = _reminders.last;
+    setState(() {
+      _reminders.add(
+        _EditableReminder(
+          minutes: last.minutes < 12 * 60 ? 20 * 60 : 8 * 60,
+          days: last.days.isEmpty ? RoutineReminder.allWeekdays : last.days,
+        ),
+      );
+    });
+  }
+
+  void _removeReminder(_EditableReminder reminder) =>
+      setState(() => _reminders.remove(reminder));
 
   Future<void> _save() async {
     final l = AppLocalizations.of(context);
@@ -281,12 +400,7 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
       isDemo: existing?.isDemo ?? false,
       orderIndex: existing?.orderIndex ?? 0,
       iconCodePoint: _iconCodePoint,
-      reminder: _reminderEnabled && _reminderDays.isNotEmpty
-          ? RoutineReminder(
-              minutesOfDay: _reminderMinutes,
-              weekdays: _reminderDays,
-            )
-          : null,
+      reminders: _validReminders(),
       steps: [
         for (var i = 0; i < validSteps.length; i++)
           RoutineStep(
@@ -295,6 +409,8 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
             label: validSteps[i].labelController.text.trim(),
             iconCodePoint: validSteps[i].iconCodePoint,
             durationSeconds: validSteps[i].durationSeconds,
+            isEssential: validSteps[i].isEssential,
+            photoName: validSteps[i].photoName,
             orderIndex: i,
           ),
       ],
@@ -343,9 +459,8 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
 
-    final filledSteps = _steps
-        .where((s) => s.labelController.text.trim().isNotEmpty)
-        .toList();
+    final filledSteps =
+        _steps.where((s) => s.labelController.text.trim().isNotEmpty).toList();
     var timedSeconds = 0;
     var timedStepCount = 0;
     for (final step in filledSteps) {
@@ -390,172 +505,243 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
             ),
           ],
         ),
-        body: ListView(
+        body: ReadablePadding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
-          children: [
-            if (_isNew) ...[
-              OutlinedButton.icon(
-                onPressed: _pickTemplate,
-                icon: const Icon(Icons.auto_awesome_outlined),
-                label: Text(l.editorUseTemplate),
-              ),
-              const SizedBox(height: 16),
-            ],
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Tooltip(
-                    message: l.editorRoutineIcon,
-                    child: InkResponse(
-                      key: const ValueKey('routine-icon-button'),
-                      onTap: _pickRoutineIcon,
-                      radius: 30,
-                      child: IconTile(
-                        icon: iconForCodePoint(
-                          _iconCodePoint,
-                          fallback: kDefaultRoutineIcon,
-                        ),
-                      ),
-                    ),
-                  ),
+          builder: (context, padding) => ListView(
+            padding: padding,
+            children: [
+              if (_isNew) ...[
+                OutlinedButton.icon(
+                  onPressed: _pickTemplate,
+                  icon: const Icon(Icons.auto_awesome_outlined),
+                  label: Text(l.editorUseTemplate),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextField(
-                    key: const ValueKey('routine-name-field'),
-                    controller: _nameController,
-                    textCapitalization: TextCapitalization.sentences,
-                    textInputAction: TextInputAction.next,
-                    maxLength: 60,
-                    decoration: InputDecoration(
-                      labelText: l.editorNameLabel,
-                      counterText: '',
-                      errorText: _showNameError ? l.editorNameRequired : null,
-                    ),
-                    onChanged: (_) => setState(() => _showNameError = false),
-                  ),
-                ),
+                const SizedBox(height: 16),
               ],
-            ),
-            const SizedBox(height: 24),
-            // Wrap plutôt que Row : avec une grande police, le résumé passe
-            // sous le titre au lieu de déborder.
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.end,
-              spacing: 12,
-              runSpacing: 2,
-              children: [
-                Text(
-                  l.editorStepsTitle,
-                  style: theme.textTheme.headlineSmall,
-                ),
-                Text(
-                  summary,
-                  style: theme.textTheme.bodyMedium
-                      ?.copyWith(color: palette.neutralStatus),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            ReorderableListView(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              buildDefaultDragHandles: false,
-              onReorderItem: _reorderSteps,
-              proxyDecorator: (child, index, animation) => Material(
-                color: Colors.transparent,
-                child: child,
-              ),
-              children: [
-                for (var i = 0; i < _steps.length; i++)
-                  _StepEditorRow(
-                    key: ObjectKey(_steps[i]),
-                    index: i,
-                    step: _steps[i],
-                    onPickIcon: () => _pickStepIcon(_steps[i]),
-                    onPickDuration: () => _pickDuration(_steps[i]),
-                    onDelete: () => _removeStep(_steps[i]),
-                    onChanged: () => setState(() {}),
-                    onSubmitted: i == _steps.length - 1 ? _addStep : null,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _addStep,
-              icon: const Icon(Icons.add),
-              label: Text(l.editorAddStep),
-            ),
-            const SizedBox(height: 32),
-            Text(l.editorReminderTitle, style: theme.textTheme.headlineSmall),
-            const SizedBox(height: 8),
-            Card(
-              child: Column(
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SwitchListTile(
-                    key: const ValueKey('reminder-switch'),
-                    value: _reminderEnabled,
-                    onChanged: _setReminderEnabled,
-                    title: Text(l.editorReminderSwitch),
-                    subtitle: Text(l.editorReminderHint),
-                  ),
-                  if (_reminderEnabled) ...[
-                    const Divider(),
-                    ListTile(
-                      key: const ValueKey('reminder-time'),
-                      leading: const Icon(Icons.schedule),
-                      title: Text(l.editorReminderTime),
-                      trailing: Text(
-                        MaterialLocalizations.of(context).formatTimeOfDay(
-                          TimeOfDay(
-                            hour: _reminderMinutes ~/ 60,
-                            minute: _reminderMinutes % 60,
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Tooltip(
+                      message: l.editorRoutineIcon,
+                      child: InkResponse(
+                        key: const ValueKey('routine-icon-button'),
+                        onTap: _pickRoutineIcon,
+                        radius: 30,
+                        child: IconTile(
+                          icon: iconForCodePoint(
+                            _iconCodePoint,
+                            fallback: kDefaultRoutineIcon,
                           ),
-                          alwaysUse24HourFormat:
-                              MediaQuery.alwaysUse24HourFormatOf(context),
                         ),
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      onTap: _pickReminderTime,
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                      child: Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 6,
-                        children: [
-                          for (var day = DateTime.monday;
-                              day <= DateTime.sunday;
-                              day++)
-                            Semantics(
-                              label: weekdayFullName(context, day),
-                              child: FilterChip(
-                                key: ValueKey('reminder-day-$day'),
-                                label: ExcludeSemantics(
-                                  child: Text(weekdayShortName(context, day)),
-                                ),
-                                selected: _reminderDays.contains(day),
-                                showCheckmark: false,
-                                onSelected: (_) => _toggleReminderDay(day),
-                              ),
-                            ),
-                        ],
                       ),
                     ),
-                    if (_reminderDays.isEmpty)
-                      _ReminderNote(text: l.editorReminderNoDays),
-                    if (_notificationsDenied)
-                      _ReminderNote(text: l.editorReminderDenied),
-                  ],
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('routine-name-field'),
+                      controller: _nameController,
+                      textCapitalization: TextCapitalization.sentences,
+                      textInputAction: TextInputAction.next,
+                      maxLength: 60,
+                      decoration: InputDecoration(
+                        labelText: l.editorNameLabel,
+                        counterText: '',
+                        errorText: _showNameError ? l.editorNameRequired : null,
+                      ),
+                      onChanged: (_) => setState(() => _showNameError = false),
+                    ),
+                  ),
                 ],
               ),
-            ),
-          ],
+              const SizedBox(height: 24),
+              // Wrap plutôt que Row : avec une grande police, le résumé passe
+              // sous le titre au lieu de déborder.
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.end,
+                spacing: 12,
+                runSpacing: 2,
+                children: [
+                  Text(
+                    l.editorStepsTitle,
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                  Text(
+                    summary,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(color: palette.neutralStatus),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                l.editorEssentialHint,
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: palette.neutralStatus),
+              ),
+              const SizedBox(height: 8),
+              ReorderableListView(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                buildDefaultDragHandles: false,
+                onReorderItem: _reorderSteps,
+                proxyDecorator: (child, index, animation) => Material(
+                  color: Colors.transparent,
+                  child: child,
+                ),
+                children: [
+                  for (var i = 0; i < _steps.length; i++)
+                    _StepEditorRow(
+                      key: ObjectKey(_steps[i]),
+                      index: i,
+                      step: _steps[i],
+                      onPickIcon: () => _pickStepIcon(_steps[i]),
+                      onPickDuration: () => _pickDuration(_steps[i]),
+                      onPickPhoto: () => _pickPhoto(_steps[i]),
+                      photo:
+                          widget.services.photos.imageFor(_steps[i].photoName),
+                      onDelete: () => _removeStep(_steps[i]),
+                      onChanged: () => setState(() {}),
+                      onSubmitted: i == _steps.length - 1 ? _addStep : null,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _addStep,
+                icon: const Icon(Icons.add),
+                label: Text(l.editorAddStep),
+              ),
+              const SizedBox(height: 32),
+              Text(l.editorReminderTitle, style: theme.textTheme.headlineSmall),
+              const SizedBox(height: 8),
+              Card(
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      key: const ValueKey('reminder-switch'),
+                      value: _reminderEnabled,
+                      onChanged: _setReminderEnabled,
+                      title: Text(l.editorReminderSwitch),
+                      subtitle: Text(l.editorReminderHint),
+                    ),
+                    if (_reminderEnabled) ...[
+                      for (var i = 0; i < _reminders.length; i++) ...[
+                        const Divider(),
+                        _ReminderRow(
+                          // Le premier rappel garde les clés sans suffixe.
+                          keySuffix: i == 0 ? '' : '-$i',
+                          reminder: _reminders[i],
+                          onPickTime: () => _pickReminderTime(_reminders[i]),
+                          onToggleDay: (day) =>
+                              _toggleReminderDay(_reminders[i], day),
+                          onRemove: _reminders.length == 1
+                              ? null
+                              : () => _removeReminder(_reminders[i]),
+                        ),
+                      ],
+                      if (_reminders.length < kMaxRemindersPerRoutine)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: TextButton.icon(
+                            key: const ValueKey('reminder-add'),
+                            onPressed: _addReminder,
+                            icon: const Icon(Icons.add),
+                            label: Text(l.editorReminderAdd),
+                          ),
+                        ),
+                      if (_notificationsDenied)
+                        _ReminderNote(text: l.editorReminderDenied),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// Un rappel : son heure, ses jours, et de quoi le retirer s'il n'est pas
+/// le seul.
+class _ReminderRow extends StatelessWidget {
+  const _ReminderRow({
+    required this.keySuffix,
+    required this.reminder,
+    required this.onPickTime,
+    required this.onToggleDay,
+    required this.onRemove,
+  });
+
+  final String keySuffix;
+  final _EditableReminder reminder;
+  final VoidCallback onPickTime;
+  final ValueChanged<int> onToggleDay;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Column(
+      children: [
+        ListTile(
+          key: ValueKey('reminder-time$keySuffix'),
+          leading: const Icon(Icons.schedule),
+          title: Text(l.editorReminderTime),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                MaterialLocalizations.of(context).formatTimeOfDay(
+                  TimeOfDay(
+                    hour: reminder.minutes ~/ 60,
+                    minute: reminder.minutes % 60,
+                  ),
+                  alwaysUse24HourFormat:
+                      MediaQuery.alwaysUse24HourFormatOf(context),
+                ),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              if (onRemove != null)
+                IconButton(
+                  key: ValueKey('reminder-remove$keySuffix'),
+                  tooltip: l.editorReminderRemove,
+                  icon: const Icon(Icons.close),
+                  onPressed: onRemove,
+                ),
+            ],
+          ),
+          onTap: onPickTime,
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6,
+            children: [
+              for (var day = DateTime.monday; day <= DateTime.sunday; day++)
+                Semantics(
+                  label: weekdayFullName(context, day),
+                  child: FilterChip(
+                    key: ValueKey('reminder-day$keySuffix-$day'),
+                    label: ExcludeSemantics(
+                      child: Text(weekdayShortName(context, day)),
+                    ),
+                    selected: reminder.days.contains(day),
+                    showCheckmark: false,
+                    onSelected: (_) => onToggleDay(day),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (reminder.days.isEmpty) _ReminderNote(text: l.editorReminderNoDays),
+      ],
     );
   }
 }
@@ -587,6 +773,8 @@ class _StepEditorRow extends StatelessWidget {
     required this.step,
     required this.onPickIcon,
     required this.onPickDuration,
+    required this.onPickPhoto,
+    required this.photo,
     required this.onDelete,
     required this.onChanged,
     required this.onSubmitted,
@@ -596,6 +784,8 @@ class _StepEditorRow extends StatelessWidget {
   final _EditableStep step;
   final VoidCallback onPickIcon;
   final VoidCallback onPickDuration;
+  final VoidCallback onPickPhoto;
+  final ImageProvider? photo;
   final VoidCallback onDelete;
   final VoidCallback onChanged;
 
@@ -696,6 +886,31 @@ class _StepEditorRow extends StatelessWidget {
                           : formatDurationShort(duration),
                     ),
                     onPressed: onPickDuration,
+                  ),
+                  ActionChip(
+                    key: ValueKey('step-photo-$index'),
+                    avatar: photo == null
+                        ? Icon(
+                            Icons.photo_camera_outlined,
+                            size: 18,
+                            color: palette.iconTileForeground,
+                          )
+                        : IconTile(
+                            icon: iconForCodePoint(step.iconCodePoint),
+                            image: photo,
+                            size: 24,
+                          ),
+                    label: Text(l.editorPhotoChip),
+                    onPressed: onPickPhoto,
+                  ),
+                  FilterChip(
+                    key: ValueKey('step-essential-$index'),
+                    label: Text(l.editorEssentialChip),
+                    selected: step.isEssential,
+                    onSelected: (value) {
+                      step.isEssential = value;
+                      onChanged();
+                    },
                   ),
                 ],
               ),
