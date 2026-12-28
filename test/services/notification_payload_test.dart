@@ -6,6 +6,7 @@ void main() {
   test('aller-retour fidèle, accents et guillemets compris', () {
     const payload = NotificationPayload(
       routineId: 12,
+      minutesOfDay: 450,
       title: 'Routine « du soir » "é"',
       body: 'C\'est le moment.',
       startLabel: 'Commencer',
@@ -17,6 +18,7 @@ void main() {
     final read = NotificationPayload.fromString(payload.toString())!;
 
     expect(read.routineId, 12);
+    expect(read.minutesOfDay, 450);
     expect(read.title, payload.title);
     expect(read.body, payload.body);
     expect(read.startLabel, payload.startLabel);
@@ -29,6 +31,7 @@ void main() {
   test('une notification programmée par la 0.2.1 ouvre encore sa routine', () {
     final read = NotificationPayload.fromString('routine:7')!;
     expect(read.routineId, 7);
+    expect(read.minutesOfDay, isNull);
     expect(read.canSnooze, isFalse);
   });
 

@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 class NotificationPayload {
   const NotificationPayload({
     required this.routineId,
+    this.minutesOfDay,
     this.title = '',
     this.body = '',
     this.startLabel = '',
@@ -19,6 +20,10 @@ class NotificationPayload {
   });
 
   final int routineId;
+
+  /// Heure du rappel. Android ne dit pas à quelle heure une notification en
+  /// attente est prévue : c'est ici qu'on la retrouve.
+  final int? minutesOfDay;
   final String title;
   final String body;
   final String startLabel;
@@ -47,8 +52,10 @@ class NotificationPayload {
       final id = json['routine'];
       if (id is! int) return null;
       String text(String key) => json[key] is String ? json[key]! as String : '';
+      final at = json['at'];
       return NotificationPayload(
         routineId: id,
+        minutesOfDay: at is int ? at : null,
         title: text('title'),
         body: text('body'),
         startLabel: text('start'),
@@ -64,6 +71,7 @@ class NotificationPayload {
   @override
   String toString() => jsonEncode({
         'routine': routineId,
+        if (minutesOfDay != null) 'at': minutesOfDay,
         'title': title,
         'body': body,
         'start': startLabel,

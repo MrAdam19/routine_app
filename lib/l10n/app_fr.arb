@@ -199,7 +199,7 @@
   "settingsNotificationsBlocked": "Non autorisées : les rappels ne peuvent pas s'afficher.",
   "settingsNotificationsAllow": "Autoriser",
   "settingsNotificationsDenied": "Les notifications restent désactivées. Vous pouvez les autoriser dans les réglages Android de l'appli.",
-  "settingsRemindersHint": "Chaque rappel se règle dans la routine concernée. Un rappel peut arriver avec quelques minutes d'écart.",
+  "settingsRemindersHint": "Chaque rappel se règle dans la routine concernée. Il arrive à l'heure si les alarmes sont autorisées ; sinon, Android peut le décaler, parfois de près d'une heure.",
   "settingsSectionBackup": "Sauvegarde",
   "settingsBackupSave": "Enregistrer une sauvegarde",
   "settingsBackupSaveHint": "Un fichier avec vos routines, photos, historique et badges. Vous choisissez où le garder.",

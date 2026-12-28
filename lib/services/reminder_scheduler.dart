@@ -143,6 +143,32 @@ DateTime nextReminderOccurrence({
   return candidate;
 }
 
+/// Un rappel dont l'heure vient de passer a pu ne pas encore être livré :
+/// sans alarme précise, Android se laisse jusqu'à une heure. Le reprogrammer
+/// à ce moment-là (à l'ouverture de l'app) l'effacerait pour aujourd'hui.
+bool mayStillBeDelivered({
+  required DateTime now,
+  required int weekday,
+  required int minutesOfDay,
+}) {
+  final next = nextReminderOccurrence(
+    now: now,
+    weekday: weekday,
+    minutesOfDay: minutesOfDay,
+  );
+  final last = DateTime(
+    next.year,
+    next.month,
+    next.day - 7,
+    next.hour,
+    next.minute,
+  );
+  return now.difference(last) < _deliveryMargin;
+}
+
+/// Une heure, plus de quoi absorber un appareil en veille profonde.
+const _deliveryMargin = Duration(minutes: 90);
+
 /// Textes fixes d'une notification de rappel, déjà traduits par l'appelant
 /// (le planificateur n'a pas accès au `BuildContext`).
 @immutable

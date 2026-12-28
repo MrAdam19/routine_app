@@ -725,17 +725,15 @@ class _ReminderRow extends StatelessWidget {
             spacing: 6,
             children: [
               for (var day = DateTime.monday; day <= DateTime.sunday; day++)
-                Semantics(
-                  label: weekdayFullName(context, day),
-                  child: FilterChip(
-                    key: ValueKey('reminder-day$keySuffix-$day'),
-                    label: ExcludeSemantics(
-                      child: Text(weekdayShortName(context, day)),
-                    ),
-                    selected: reminder.days.contains(day),
-                    showCheckmark: false,
-                    onSelected: (_) => onToggleDay(day),
+                FilterChip(
+                  key: ValueKey('reminder-day$keySuffix-$day'),
+                  label: Text(
+                    weekdayShortName(context, day),
+                    semanticsLabel: weekdayFullName(context, day),
                   ),
+                  selected: reminder.days.contains(day),
+                  showCheckmark: false,
+                  onSelected: (_) => onToggleDay(day),
                 ),
             ],
           ),

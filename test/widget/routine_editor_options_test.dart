@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:routine_app/models/reminder.dart';
@@ -194,6 +195,30 @@ void main() {
         (await save(tester)).reminders,
         [RoutineReminder.everyDay(hour: 20)],
       );
+    });
+
+    testWidgets('un lecteur d\'écran entend le nom complet de chaque jour',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpEditor(tester, reminders: [
+        RoutineReminder(minutesOfDay: 7 * 60, weekdays: const {1}),
+      ]);
+
+      for (final (day, name) in [(1, 'lundi'), (2, 'mardi'), (7, 'dimanche')]) {
+        expect(
+          find.semantics.byPredicate(
+            (node) {
+              final data = node.getSemanticsData();
+              return data.label == name &&
+                  data.hasAction(SemanticsAction.tap) &&
+                  data.flagsCollection.isSelected.toBoolOrNull() == (day == 1);
+            },
+          ),
+          findsOne,
+          reason: name,
+        );
+      }
+      semantics.dispose();
     });
 
     testWidgets('l\'interrupteur les coupe tous', (tester) async {

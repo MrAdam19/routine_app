@@ -1085,7 +1085,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsRemindersHint.
   ///
   /// In fr, this message translates to:
-  /// **'Chaque rappel se règle dans la routine concernée. Un rappel peut arriver avec quelques minutes d\'écart.'**
+  /// **'Chaque rappel se règle dans la routine concernée. Il arrive à l\'heure si les alarmes sont autorisées ; sinon, Android peut le décaler, parfois de près d\'une heure.'**
   String get settingsRemindersHint;
 
   /// No description provided for @settingsSectionBackup.

@@ -64,10 +64,12 @@ localisation, au micro ni au stockage de l'appareil.
   utilisé, aucune donnée n'est envoyée pour les déclencher. Vous pouvez
   refuser ou retirer cette autorisation à tout moment ; le reste de
   l'application fonctionne normalement sans elle.
-- **Alarmes et rappels** : uniquement si vous activez l'alerte de fin de
-  minuteur, pour qu'elle arrive au bon moment même écran éteint. Vous
-  pouvez la refuser : le minuteur fonctionne alors comme avant, dans
-  l'application.
+- **Alarmes et rappels** : pour que l'alerte de fin de minuteur et vos
+  rappels arrivent au bon moment, même écran éteint. Sur Android 14 et
+  plus, elle n'est demandée que si vous activez l'alerte de fin de
+  minuteur ; avant, Android l'accorde d'office. Vous pouvez la refuser ou
+  la retirer : le minuteur fonctionne alors dans l'application, et vos
+  rappels peuvent être décalés par Android.
 - **Démarrage de l'appareil** : permet de reprogrammer vos rappels
   après un redémarrage du téléphone. Aucune autre action n'est
   effectuée à ce moment-là.

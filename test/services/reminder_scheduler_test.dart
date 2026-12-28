@@ -157,6 +157,19 @@ void main() {
     });
   });
 
+  test('un rappel reste intouchable 90 minutes après son heure', () {
+    // Le 10 mars 2026 est un mardi.
+    bool at(int hour, int minute) => mayStillBeDelivered(
+          now: DateTime(2026, 3, 10, hour, minute),
+          weekday: DateTime.tuesday,
+          minutesOfDay: 8 * 60,
+        );
+    expect(at(7, 59), isFalse);
+    expect(at(8, 0), isTrue);
+    expect(at(9, 29), isTrue);
+    expect(at(9, 30), isFalse);
+  });
+
   group('nextReminderOccurrence', () {
     // Le mardi 10 mars 2026.
     final tuesdayMorning = DateTime(2026, 3, 10, 9, 0);

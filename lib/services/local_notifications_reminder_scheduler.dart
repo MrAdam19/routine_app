@@ -1,6 +1,7 @@
 import 'dart:ui' show DartPluginRegistrant;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -70,8 +71,7 @@ Future<void> handleBackgroundNotificationAction(
         tz.UTC,
       ),
       notificationDetails: _reminderDetails(payload),
-      // Précis si la personne l'a déjà permis pour les minuteurs, sinon à
-      // quelques minutes près, comme les autres rappels.
+      // Précis si Android le permet déjà, comme les autres rappels.
       androidScheduleMode: exact
           ? AndroidScheduleMode.exactAllowWhileIdle
           : AndroidScheduleMode.inexactAllowWhileIdle,
@@ -209,7 +209,9 @@ class LocalNotificationsReminderScheduler implements ReminderScheduler {
 
       // … puis (re)programme tout le plan : même identifiant = remplacement,
       // ce qui met aussi à jour un nom de routine ou une heure modifiés.
+      final payloads = {for (final r in pending) r.id: r.payload};
       final now = DateTime.now();
+      var exact = await _canScheduleExact();
       for (final item in plan) {
         final next = nextReminderOccurrence(
           now: now,
@@ -218,6 +220,7 @@ class LocalNotificationsReminderScheduler implements ReminderScheduler {
         );
         final payload = NotificationPayload(
           routineId: item.routineId,
+          minutesOfDay: item.minutesOfDay,
           title: item.routineName,
           body: texts.body,
           startLabel: texts.startLabel,
@@ -225,21 +228,56 @@ class LocalNotificationsReminderScheduler implements ReminderScheduler {
           channelName: texts.channelName,
           channelDescription: texts.channelDescription,
         );
-        await _plugin.zonedSchedule(
-          id: item.notificationId,
-          title: item.routineName,
-          body: texts.body,
-          scheduledDate: _toZoned(next),
-          notificationDetails: _reminderDetails(payload),
-          // Inexact par choix : pas de permission "alarme exacte" à
-          // demander, et un rappel doux tolère quelques minutes d'écart.
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
-          payload: payload.toString(),
-        );
+        if (payloads[item.notificationId] == payload.toString() &&
+            mayStillBeDelivered(
+              now: now,
+              weekday: item.weekday,
+              minutesOfDay: item.minutesOfDay,
+            )) {
+          continue;
+        }
+
+        Future<void> schedule(AndroidScheduleMode mode) {
+          return _plugin.zonedSchedule(
+            id: item.notificationId,
+            title: item.routineName,
+            body: texts.body,
+            scheduledDate: _toZoned(next),
+            notificationDetails: _reminderDetails(payload),
+            androidScheduleMode: mode,
+            matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+            payload: payload.toString(),
+          );
+        }
+
+        if (exact) {
+          try {
+            await schedule(AndroidScheduleMode.exactAllowWhileIdle);
+            continue;
+          } on PlatformException catch (error) {
+            // Autorisation retirée à l'instant : mieux vaut un rappel
+            // approximatif que pas de rappel.
+            debugPrint('Alarme précise refusée : $error');
+            exact = false;
+          }
+        }
+        await schedule(AndroidScheduleMode.inexactAllowWhileIdle);
       }
     } catch (error) {
       debugPrint('Synchronisation des rappels impossible : $error');
+    }
+  }
+
+  /// Sans alarme précise, Android peut livrer un rappel jusqu'à une heure
+  /// après celle qui a été choisie. On s'en sert donc quand elle est déjà
+  /// permise (d'office jusqu'à Android 13), sans jamais la demander pour un
+  /// simple rappel.
+  Future<bool> _canScheduleExact() async {
+    try {
+      return await _android?.canScheduleExactNotifications() ?? false;
+    } catch (error) {
+      debugPrint('État des alarmes illisible : $error');
+      return false;
     }
   }
 

@@ -598,7 +598,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsRemindersHint =>
-      'Chaque rappel se règle dans la routine concernée. Un rappel peut arriver avec quelques minutes d\'écart.';
+      'Chaque rappel se règle dans la routine concernée. Il arrive à l\'heure si les alarmes sont autorisées ; sinon, Android peut le décaler, parfois de près d\'une heure.';
 
   @override
   String get settingsSectionBackup => 'Sauvegarde';

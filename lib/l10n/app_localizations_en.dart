@@ -597,7 +597,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsRemindersHint =>
-      'Each reminder is set in its own routine. A reminder may arrive a few minutes off.';
+      'Each reminder is set in its own routine. It arrives on time if alarms are allowed; otherwise Android may shift it, sometimes by almost an hour.';
 
   @override
   String get settingsSectionBackup => 'Backup';

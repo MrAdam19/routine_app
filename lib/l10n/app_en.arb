@@ -178,7 +178,7 @@
   "settingsNotificationsBlocked": "Not allowed: reminders cannot be shown.",
   "settingsNotificationsAllow": "Allow",
   "settingsNotificationsDenied": "Notifications are still off. You can allow them in the app's Android settings.",
-  "settingsRemindersHint": "Each reminder is set in its own routine. A reminder may arrive a few minutes off.",
+  "settingsRemindersHint": "Each reminder is set in its own routine. It arrives on time if alarms are allowed; otherwise Android may shift it, sometimes by almost an hour.",
   "settingsSectionBackup": "Backup",
   "settingsBackupSave": "Save a backup",
   "settingsBackupSaveHint": "A file with your routines, photos, history and badges. You choose where to keep it.",
