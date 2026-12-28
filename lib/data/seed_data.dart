@@ -10,8 +10,9 @@ const _seededPrefsKey = 'demo_routines_seeded_v1';
 /// quoi que ce soit (principe "zéro configuration au premier lancement").
 ///
 /// [languageCode] décide de la langue dans laquelle elles sont écrites en
-/// base ('en' pour l'anglais, sinon français). Elles ne changent plus ensuite, même si la
-/// langue de l'app change : ce sont devenues les routines de l'utilisateur.
+/// base (français si elle n'est pas prise en charge). Elles ne changent plus
+/// ensuite, même si la langue de l'app change : ce sont devenues les routines
+/// de l'utilisateur.
 Future<void> seedDemoRoutinesIfNeeded(
   RoutineRepository repository, {
   String languageCode = 'fr',

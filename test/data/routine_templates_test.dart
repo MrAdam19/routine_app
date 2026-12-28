@@ -6,6 +6,8 @@ import 'package:routine_app/data/database_helper.dart';
 import 'package:routine_app/data/routine_repository.dart';
 import 'package:routine_app/data/routine_templates.dart';
 import 'package:routine_app/data/seed_data.dart';
+import 'package:routine_app/data/template_translations.dart';
+import 'package:routine_app/l10n/languages.dart';
 import 'package:routine_app/theme/routine_icons.dart';
 
 void main() {
@@ -43,7 +45,7 @@ void main() {
       expect(keys, hasLength(kRoutineTemplates.length));
     });
 
-    test('chaque modèle a un nom et des étapes dans les deux langues', () {
+    test('chaque modèle a un nom et des étapes', () {
       for (final template in kRoutineTemplates) {
         expect(template.fr.trim(), isNotEmpty);
         expect(template.en.trim(), isNotEmpty);
@@ -55,6 +57,29 @@ void main() {
           if (duration != null) expect(duration, greaterThan(0));
         }
       }
+    });
+
+    test('chaque langue traduit tous les textes des modèles, et rien d\'autre',
+        () {
+      final texts = {
+        for (final template in kRoutineTemplates) ...[
+          template.fr,
+          for (final step in template.steps) step.fr,
+        ],
+      };
+      expect(
+        kTemplateTranslations.keys.toSet(),
+        kLanguageNames.keys.toSet().difference({'fr', 'en'}),
+      );
+      kTemplateTranslations.forEach((code, translations) {
+        expect(texts.difference(translations.keys.toSet()), isEmpty,
+            reason: 'textes oubliés en "$code"');
+        expect(translations.keys.toSet().difference(texts), isEmpty,
+            reason: 'textes qui n\'existent plus, en "$code"');
+        for (final text in translations.values) {
+          expect(text.trim(), isNotEmpty, reason: code);
+        }
+      });
     });
 
     test('toutes les icônes utilisées figurent dans le catalogue', () {
@@ -96,7 +121,8 @@ void main() {
 
       final fr = template.toRoutine('fr', isDemo: true);
       final en = template.toRoutine('en');
-      final other = template.toRoutine('de');
+      final de = template.toRoutine('de');
+      final other = template.toRoutine('pl');
 
       expect(fr.name, 'Routine du matin');
       expect(fr.isDemo, isTrue);
@@ -104,6 +130,8 @@ void main() {
       expect(en.name, 'Morning routine');
       expect(en.isDemo, isFalse);
       expect(en.steps.first.label, 'Get up');
+      expect(de.name, 'Morgenroutine');
+      expect(de.steps.first.label, 'Aufstehen');
       // Toute autre langue retombe sur le français, langue par défaut.
       expect(other.name, 'Routine du matin');
       expect(fr.steps.map((s) => s.orderIndex),

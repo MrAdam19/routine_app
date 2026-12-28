@@ -5,8 +5,8 @@ import '../l10n/app_localizations.dart';
 import '../models/reminder.dart';
 
 /// Durée courte, lisible d'un coup d'œil : "45 s", "2 min", "2 min 30 s",
-/// "1 h", "1 h 05". Les unités "s", "min" et "h" s'écrivent de la même
-/// façon en français et en anglais : pas besoin de traduction.
+/// "1 h", "1 h 05". "s", "min" et "h" sont les symboles internationaux,
+/// compris dans toutes les langues de l'app : pas besoin de traduction.
 String formatDurationShort(int seconds) {
   if (seconds < 60) return '$seconds s';
   final hours = seconds ~/ 3600;

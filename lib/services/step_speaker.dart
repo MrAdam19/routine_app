@@ -12,20 +12,26 @@ abstract class StepSpeaker {
   Future<void> stop();
 }
 
+/// Région dans laquelle les textes de l'app sont écrits, quand elle change
+/// nettement la prononciation : le portugais de l'app est celui du Brésil.
+const Map<String, String> _textRegions = {'pt': 'br'};
+
 /// Choisit, parmi les voix déclarées par Android, une voix de la bonne
 /// langue qui fonctionne sans réseau — jamais une voix "réseau", qui
 /// enverrait le nom des étapes à un serveur. `null` s'il n'y en a pas.
 ///
 /// À langue égale, préfère la région de l'appareil ([countryCode]), pour
 /// qu'un téléphone québécois ne se mette pas à parler avec une voix de
-/// France quand il en a une d'ici.
+/// France quand il en a une d'ici ; à défaut, la région des textes de l'app.
 @visibleForTesting
 Map<String, String>? pickOfflineVoice(
   Iterable<Map<String, String>> voices, {
   required String languageCode,
   String? countryCode,
 }) {
+  final textLocale = '$languageCode-${_textRegions[languageCode]}';
   Map<String, String>? best;
+  Map<String, String>? sameTextRegion;
   for (final voice in voices) {
     final locale = (voice['locale'] ?? '').replaceAll('_', '-').toLowerCase();
     if (locale.split('-').first != languageCode) continue;
@@ -35,9 +41,10 @@ Map<String, String>? pickOfflineVoice(
     final sameCountry = countryCode != null &&
         locale == '$languageCode-${countryCode.toLowerCase()}';
     if (sameCountry) return voice;
+    if (locale == textLocale) sameTextRegion ??= voice;
     best ??= voice;
   }
-  return best;
+  return sameTextRegion ?? best;
 }
 
 class DeviceStepSpeaker implements StepSpeaker {

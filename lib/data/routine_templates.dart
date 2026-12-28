@@ -2,8 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../models/routine.dart';
 import '../models/routine_step.dart';
+import 'template_translations.dart';
 
-/// Une étape de modèle, dans les deux langues de l'app.
+/// Texte d'un modèle dans la langue demandée. Le français est la langue par
+/// défaut de l'app : il sert aussi quand la langue n'est pas prise en charge.
+String _translated(String languageCode, {required String fr, required String en}) =>
+    switch (languageCode) {
+      'fr' => fr,
+      'en' => en,
+      _ => kTemplateTranslations[languageCode]?[fr] ?? fr,
+    };
+
+/// Une étape de modèle, en français et en anglais ; les autres langues sont
+/// dans `template_translations.dart`, retrouvées par le texte français.
 class TemplateStep {
   const TemplateStep(
     this.fr,
@@ -23,9 +34,8 @@ class TemplateStep {
   /// Gardée dans la version courte.
   final bool essential;
 
-  /// Anglais seulement s'il est demandé : le français est la langue par
-  /// défaut de l'app.
-  String label(String languageCode) => languageCode == 'en' ? en : fr;
+  String label(String languageCode) =>
+      _translated(languageCode, fr: fr, en: en);
 }
 
 /// Une routine prête à l'emploi : sert à la fois de routine de démo au
@@ -51,7 +61,7 @@ class RoutineTemplate {
   final IconData icon;
   final List<TemplateStep> steps;
 
-  String name(String languageCode) => languageCode == 'en' ? en : fr;
+  String name(String languageCode) => _translated(languageCode, fr: fr, en: en);
 
   Routine toRoutine(String languageCode, {bool isDemo = false}) {
     return Routine(

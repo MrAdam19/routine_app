@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../app_info.dart';
 import '../data/backup.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/languages.dart';
 import '../services/app_services.dart';
 import '../services/backup_files.dart';
 import '../services/backup_service.dart';
@@ -220,8 +221,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       value: settings.locale?.languageCode ?? '',
                       options: {
                         '': l.settingsLanguageSystem,
-                        'fr': 'Français',
-                        'en': 'English',
+                        ...kLanguageNames,
                       },
                       onChanged: (code) => settings
                           .setLocale(code.isEmpty ? null : Locale(code)),

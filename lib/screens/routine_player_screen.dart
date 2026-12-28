@@ -633,7 +633,11 @@ class _RoutinePlayerScreenState extends State<RoutinePlayerScreen>
               // Avec un clavier, Entrée ou Espace suffit.
               autofocus: true,
               onPressed: _goToNextStep,
-              child: Text(_isLastStep ? l.playerFinish : l.playerNext),
+              child: Text(
+                _isLastStep ? l.playerFinish : l.playerNext,
+                // Sur deux lignes dans certaines langues ou en grande police.
+                textAlign: TextAlign.center,
+              ),
             ),
           ),
         ],

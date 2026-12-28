@@ -59,10 +59,12 @@ Ils guident chaque choix du code ; les commentaires y renvoient souvent.
   tout ou rien, après vérification complète du fichier.
 - Grands écrans (Chromebook, tablette, téléphone à l'horizontale) :
   largeur de lecture limitée, accueil en deux zones.
-- Réglages : thème clair/sombre/système, langue français/anglais/système,
-  et chaque stimulation séparément.
+- Réglages : thème clair/sombre/système, langue (celle de l'appareil ou une
+  des sept), et chaque stimulation séparément.
 - Langues : français (par défaut, y compris pour toute langue non prise
-  en charge) et anglais.
+  en charge), anglais, allemand, espagnol, italien, néerlandais et
+  portugais du Brésil. Tout est traduit à l'avance, modèles de routines
+  compris : aucune traduction automatique, donc aucun réseau.
 
 ## Organisation du code
 

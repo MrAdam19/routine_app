@@ -16,6 +16,10 @@
 //                            1920 × 1080 px, soit un écran de 1280 × 720
 //                            points
 //
+// Une autre langue de l'app (téléphone, thème clair, screenshots/de/*.png) :
+//   flutter test --dart-define=LANGUAGE=de \
+//       tool/screenshots/generate_screenshots.dart
+//
 // Chemins de polices en dur (_loadRealFonts) : spécifiques à
 // l'environnement où ce script a été écrit. Sur une autre machine,
 // ajuster vers un Roboto TTF local (ex. `fonts-roboto` sous Debian/Ubuntu)
@@ -37,6 +41,7 @@ import 'package:routine_app/data/routine_repository.dart';
 import 'package:routine_app/data/seed_data.dart';
 import 'package:routine_app/data/settings_controller.dart';
 import 'package:routine_app/l10n/app_localizations.dart';
+import 'package:routine_app/l10n/languages.dart';
 import 'package:routine_app/models/reminder.dart';
 import 'package:routine_app/models/routine.dart';
 import 'package:routine_app/models/routine_run.dart';
@@ -57,6 +62,9 @@ import 'package:routine_app/services/timer_alert.dart';
 import 'package:routine_app/theme/app_theme.dart';
 
 const _outputDir = 'screenshots';
+
+/// Une seule langue à la demande ; vide = toutes les séries de la fiche.
+const _onlyLanguage = String.fromEnvironment('LANGUAGE');
 const _logicalSize = Size(360, 640);
 const _pixelRatio = 3.0;
 
@@ -407,6 +415,16 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     try {
+      if (_onlyLanguage.isNotEmpty) {
+        await _shootSeries(
+          tester,
+          locale: kSupportedLocales
+              .firstWhere((locale) => locale.languageCode == _onlyLanguage),
+          theme: AppTheme.light,
+          subdir: _onlyLanguage,
+        );
+        return;
+      }
       await _shootSeries(
         tester,
         locale: const Locale('fr'),

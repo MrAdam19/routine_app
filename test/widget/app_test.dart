@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:routine_app/app.dart';
+import 'package:routine_app/data/routine_templates.dart';
+import 'package:routine_app/l10n/app_localizations.dart';
+import 'package:routine_app/l10n/languages.dart';
 import 'package:routine_app/screens/home_screen.dart';
 
 import 'test_helpers.dart';
@@ -51,12 +54,49 @@ void main() {
     expect(find.text('New routine'), findsOneWidget);
   });
 
-  testWidgets('une langue non prise en charge retombe sur le français',
-      (tester) async {
-    tester.platformDispatcher.localeTestValue = const Locale('de', 'DE');
-    tester.platformDispatcher.localesTestValue = const [Locale('de', 'DE')];
+  /// Règle les langues préférées de l'appareil, la première en tête.
+  void useDeviceLocales(WidgetTester tester, List<Locale> locales) {
+    tester.platformDispatcher.localeTestValue = locales.first;
+    tester.platformDispatcher.localesTestValue = locales;
     addTearDown(tester.platformDispatcher.clearLocaleTestValue);
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+  }
+
+  for (final code in kLanguageNames.keys) {
+    testWidgets('appareil en "$code" : interface et routines de démo en "$code"',
+        (tester) async {
+      useDeviceLocales(tester, [Locale(code)]);
+
+      await pumpApp(tester);
+
+      final l = lookupAppLocalizations(Locale(code));
+      expect(find.text(l.appTitle), findsOneWidget);
+      expect(find.text(l.homeNewRoutine), findsOneWidget);
+      for (final key in kDemoTemplateKeys) {
+        expect(find.text(templateByKey(key).name(code)), findsOneWidget,
+            reason: key);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  test('la région de l\'appareil ne compte pas', () {
+    // Le choix que fait MaterialApp à partir des langues de l'appareil.
+    Locale resolve(Locale device) =>
+        basicLocaleListResolution([device], kSupportedLocales);
+
+    expect(resolve(const Locale('es', 'MX')), const Locale('es'));
+    expect(resolve(const Locale('de', 'AT')), const Locale('de'));
+    expect(resolve(const Locale('it', 'CH')), const Locale('it'));
+    expect(resolve(const Locale('nl', 'BE')), const Locale('nl'));
+    expect(resolve(const Locale('pt', 'BR')), const Locale('pt'));
+    expect(resolve(const Locale('pt', 'PT')), const Locale('pt'));
+    expect(resolve(const Locale('pl', 'PL')), const Locale('fr'));
+  });
+
+  testWidgets('une langue non prise en charge retombe sur le français',
+      (tester) async {
+    useDeviceLocales(tester, const [Locale('pl', 'PL')]);
 
     await pumpApp(tester);
 
@@ -66,28 +106,16 @@ void main() {
 
   testWidgets('plusieurs langues non prises en charge : toujours le français',
       (tester) async {
-    tester.platformDispatcher.localeTestValue = const Locale('es', 'ES');
-    tester.platformDispatcher.localesTestValue = const [
-      Locale('es', 'ES'),
-      Locale('it', 'IT'),
-    ];
-    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
-    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    useDeviceLocales(tester, const [Locale('pl', 'PL'), Locale('ja', 'JP')]);
 
     await pumpApp(tester);
 
     expect(find.text('Mes routines'), findsOneWidget);
   });
 
-  testWidgets('l\'anglais en langue secondaire de l\'appareil est respecté',
+  testWidgets('la langue secondaire de l\'appareil est respectée',
       (tester) async {
-    tester.platformDispatcher.localeTestValue = const Locale('de', 'DE');
-    tester.platformDispatcher.localesTestValue = const [
-      Locale('de', 'DE'),
-      Locale('en', 'GB'),
-    ];
-    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
-    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    useDeviceLocales(tester, const [Locale('pl', 'PL'), Locale('en', 'GB')]);
 
     await pumpApp(tester);
 
@@ -96,10 +124,7 @@ void main() {
 
   testWidgets('la langue de l\'appareil est suivie quand aucune n\'est forcée',
       (tester) async {
-    tester.platformDispatcher.localeTestValue = const Locale('fr', 'CA');
-    tester.platformDispatcher.localesTestValue = const [Locale('fr', 'CA')];
-    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
-    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    useDeviceLocales(tester, const [Locale('fr', 'CA')]);
 
     await pumpApp(tester);
 

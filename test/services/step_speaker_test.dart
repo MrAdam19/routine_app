@@ -57,4 +57,22 @@ void main() {
       'france',
     );
   });
+
+  test('portugais : une voix du Brésil, comme les textes, sauf au Portugal',
+      () {
+    final voices = [_voice('portugal', 'pt-PT'), _voice('bresil', 'pt-BR')];
+    String? pick(String? country) => pickOfflineVoice(
+          voices,
+          languageCode: 'pt',
+          countryCode: country,
+        )!['name'];
+
+    expect(pick('CA'), 'bresil');
+    expect(pick(null), 'bresil');
+    expect(pick('PT'), 'portugal');
+    expect(
+      pickOfflineVoice([voices.first], languageCode: 'pt')!['name'],
+      'portugal',
+    );
+  });
 }

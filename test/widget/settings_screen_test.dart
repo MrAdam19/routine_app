@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:routine_app/app_info.dart';
+import 'package:routine_app/l10n/languages.dart';
 import 'package:routine_app/screens/settings_screen.dart';
 
 import 'test_helpers.dart';
@@ -97,6 +98,16 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, 'Système').last);
     await tester.pumpAndSettle();
     expect(services.settings.locale, isNull);
+  });
+
+  testWidgets('chaque langue de l\'app peut être choisie', (tester) async {
+    await pumpSettings(tester);
+
+    for (final MapEntry(key: code, value: name) in kLanguageNames.entries) {
+      await tester.tap(find.widgetWithText(ChoiceChip, name));
+      await tester.pumpAndSettle();
+      expect(services.settings.locale, Locale(code), reason: name);
+    }
   });
 
   group('notifications', () {

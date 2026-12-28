@@ -2,19 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'data/seed_data.dart';
 import 'l10n/app_localizations.dart';
+import 'l10n/languages.dart';
 import 'screens/home_screen.dart';
 import 'services/app_services.dart';
 import 'theme/app_theme.dart';
-
-/// Langues de l'app, **français en premier** : quand aucune des langues
-/// préférées de l'appareil n'est prise en charge (allemand, espagnol…),
-/// Flutter retombe sur la première de cette liste. La liste générée
-/// `AppLocalizations.supportedLocales`, elle, est triée par ordre
-/// alphabétique (anglais d'abord) — d'où cette liste à part.
-///
-/// Les langues préférées secondaires restent respectées : un appareil
-/// réglé sur "allemand, puis anglais" s'affiche en anglais.
-const List<Locale> kSupportedLocales = [Locale('fr'), Locale('en')];
 
 class RoutineApp extends StatelessWidget {
   const RoutineApp({super.key, required this.services});

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/widgets.dart' show Locale;
 
 import 'package:routine_app/l10n/app_localizations.dart';
+import 'package:routine_app/l10n/languages.dart';
 import 'package:routine_app/models/badge.dart';
 
 void main() {
@@ -34,7 +35,7 @@ void main() {
   });
 
   group('textes des badges', () {
-    for (final languageCode in ['fr', 'en']) {
+    for (final languageCode in kLanguageNames.keys) {
       test('chaque badge a un titre propre et une description ($languageCode)',
           () {
         final l = lookupAppLocalizations(Locale(languageCode));
@@ -51,7 +52,10 @@ void main() {
           expect(generic.contains(title), isFalse,
               reason: 'badge ${badge.key} sans titre dédié');
           titles.add(title);
-          expect(badge.description(l), contains(RegExp(r'routine')));
+          expect(
+            badge.description(l),
+            contains(RegExp('routine|rutina|rotina', caseSensitive: false)),
+          );
         }
         expect(titles, hasLength(kBadgeCatalog.length));
       });

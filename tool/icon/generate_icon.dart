@@ -1,6 +1,6 @@
 // Génère l'icône de l'app (assets/icon/) et le graphique de présentation
-// Play Store (screenshots/feature_graphic.png, et sa version anglaise
-// dans screenshots/en/), dessinés directement avec
+// Play Store (screenshots/feature_graphic.png en français, puis un par
+// langue de l'app dans screenshots/<langue>/), dessinés directement avec
 // Flutter (CustomPaint) et rendus en PNG via le harnais de test — même
 // technique que tool/screenshots/generate_screenshots.dart, faute d'outil
 // de génération d'image dédié dans cet environnement.
@@ -18,6 +18,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:routine_app/l10n/app_localizations.dart';
+import 'package:routine_app/l10n/languages.dart';
 import 'package:routine_app/theme/app_theme.dart';
 
 const _iconDir = 'assets/icon';
@@ -224,18 +226,19 @@ void main() {
     // sélecteur d'éléments de la fiche ("recadrez-la"/"trop petite") quelle
     // que soit la taille ou le ratio essayés — probablement un filtre de
     // qualité visuelle plutôt qu'une contrainte de dimensions.
-    // Une bannière par langue de la fiche : seul le nom de l'app change.
-    await _renderToFile(
-      tester,
-      size: const Size(2048, 1000),
-      path: '$_screenshotsDir/feature_graphic.png',
-      child: _featureGraphic('Mes routines'),
-    );
-    await _renderToFile(
-      tester,
-      size: const Size(2048, 1000),
-      path: '$_screenshotsDir/en/feature_graphic.png',
-      child: _featureGraphic('My Routines'),
-    );
+    // Une bannière par langue de l'app : seul le nom de l'app change.
+    for (final locale in kSupportedLocales) {
+      final code = locale.languageCode;
+      final dir = code == 'fr' ? _screenshotsDir : '$_screenshotsDir/$code';
+      Directory(dir).createSync(recursive: true);
+      await _renderToFile(
+        tester,
+        size: const Size(2048, 1000),
+        path: '$dir/feature_graphic.png',
+        child: _featureGraphic(lookupAppLocalizations(locale).appTitle),
+      );
+      // Un titre trop long déborderait de la rangée, sans arrêter le rendu.
+      expect(tester.takeException(), isNull, reason: code);
+    }
   });
 }
